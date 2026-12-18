@@ -1,0 +1,62 @@
+@model IReadOnlyList<Order>
+@{
+    ViewData["Title"] = "Mes commandes";
+    var culture = CultureInfo.GetCultureInfo("fr-TN");
+}
+
+<section class="category-page">
+    <div class="page-shell">
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">SUIVI CLIENT</p>
+                <h1>Mes commandes<span class="heading-period">.</span></h1>
+                <p class="page-intro">Retrouvez l’historique et le détail de chaque commande passée.</p>
+            </div>
+            <a class="button button--secondary" asp-controller="Product" asp-action="Index">Continuer mes achats</a>
+        </div>
+
+        <div class="catalog-toolbar">
+            <p><strong>@Model.Count</strong> @(Model.Count == 1 ? "commande" : "commandes")</p>
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="empty-state empty-state--compact">
+                <div class="empty-state__symbol" aria-hidden="true">N</div>
+                <h2>Aucune commande pour le moment.</h2>
+                <p>Ajoutez un article à votre panier pour passer votre première commande.</p>
+                <a class="button button--primary" asp-controller="Product" asp-action="Index">Voir les articles</a>
+            </div>
+        }
+        else
+        {
+            <div class="order-list">
+                @foreach (var order in Model)
+                {
+                    <article class="order-card">
+                        <header class="order-card__head">
+                            <div>
+                                <p class="page-overline">COMMANDE N° @order.Id.ToString("D5")</p>
+                                <h2>@order.OrderDate.ToLocalTime().ToString("dd MMMM yyyy · HH:mm", CultureInfo.GetCultureInfo("fr-FR"))</h2>
+                            </div>
+                            <strong class="order-card__total">@order.TotalAmount.ToString("N2", culture) TND</strong>
+                        </header>
+                        <ul class="order-card__lines">
+                            @foreach (var line in order.Items)
+                            {
+                                <li>
+                                    <span>@line.ProductName</span>
+                                    <span class="order-card__line-meta">@line.Quantity × @line.Price.ToString("N2", culture) TND</span>
+                                </li>
+                            }
+                        </ul>
+                        <footer class="order-card__foot">
+                            <span>Livraison : @order.Address</span>
+                            <a class="table-action" asp-controller="Panier" asp-action="Confirmation" asp-route-orderId="@order.Id">Voir le récapitulatif</a>
+                        </footer>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>

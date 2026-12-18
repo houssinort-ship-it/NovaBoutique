@@ -1,0 +1,37 @@
+@model CategoryFormViewModel
+@{
+    ViewData["Title"] = "Supprimer la catégorie";
+}
+
+<section class="confirm-page">
+    <div class="page-shell page-shell--narrow">
+        <a class="back-link" asp-action="Index"><span aria-hidden="true">←</span> Retour aux catégories</a>
+        <div class="confirm-panel">
+            <p class="page-overline page-overline--danger">SUPPRESSION DE CATÉGORIE</p>
+            <h1>Supprimer cette catégorie&nbsp;?</h1>
+            <p class="confirm-copy">Confirmez la suppression de cette catégorie.</p>
+            <div class="category-confirm">
+                <span class="category-name-mark" aria-hidden="true"></span>
+                <div>
+                    <small>CATÉGORIE N° @Model.CategoryId.ToString("D3")</small>
+                    <strong>@Model.CategoryName</strong>
+                </div>
+            </div>
+
+            @if (Model.ProductCount > 0)
+            {
+                <p class="confirm-warning">
+                    Cette catégorie contient <strong>@Model.ProductCount article(s)</strong>.
+                    La suppression sera refusée : déplacez ou supprimez d’abord ces articles.
+                </p>
+            }
+
+            <form asp-action="Delete" asp-route-id="@Model.CategoryId" method="post" class="form-actions">
+                <button type="submit" class="button button--danger" @(Model.ProductCount > 0 ? "disabled" : null)>
+                    Confirmer la suppression
+                </button>
+                <a class="button button--secondary" asp-action="Index">Annuler</a>
+            </form>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,76 @@
+@model IEnumerable<CategoryFormViewModel>
+@{
+    ViewData["Title"] = "Catégories";
+    var categories = Model?.ToList() ?? new List<CategoryFormViewModel>();
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+}
+
+<section class="category-page">
+    <div class="page-shell">
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">ORGANISATION DU CATALOGUE</p>
+                <h1>Catégories<span class="heading-period">.</span></h1>
+                <p class="page-intro">Structurez vos articles pour les retrouver plus facilement.</p>
+            </div>
+            @if (canManage)
+            {
+                <a class="button button--primary" asp-action="Create"><span aria-hidden="true">＋</span> Ajouter une catégorie</a>
+            }
+        </div>
+
+        <div class="catalog-toolbar">
+            <p><strong>@categories.Count</strong> @(categories.Count == 1 ? "catégorie" : "catégories")</p>
+        </div>
+
+        @if (categories.Count == 0)
+        {
+            <div class="empty-state empty-state--compact">
+                <div class="empty-state__symbol" aria-hidden="true">N</div>
+                <h2>Aucune catégorie pour le moment.</h2>
+                <p>Créez une catégorie pour organiser votre catalogue.</p>
+                @if (canManage)
+                {
+                    <a class="button button--primary" asp-action="Create">Ajouter une catégorie</a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="category-table-wrap">
+                <table class="category-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Nom de la catégorie</th>
+                            <th scope="col">Articles</th>
+                            <th scope="col" class="category-table__actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var category in categories)
+                        {
+                            <tr>
+                                <td class="category-id">@category.CategoryId.ToString("D3")</td>
+                                <td>
+                                    <a class="category-link" asp-action="Details" asp-route-id="@category.CategoryId">
+                                        <span class="category-name-mark" aria-hidden="true"></span><strong>@category.CategoryName</strong>
+                                    </a>
+                                </td>
+                                <td class="category-count">@category.ProductCount</td>
+                                <td class="category-table__actions">
+                                    <a class="table-action" asp-controller="Product" asp-action="Index" asp-route-categoryId="@category.CategoryId">Voir les articles</a>
+                                    @if (canManage)
+                                    {
+                                        <a class="table-action" asp-action="Edit" asp-route-id="@category.CategoryId">Modifier</a>
+                                        <a class="table-action table-action--danger" asp-action="Delete" asp-route-id="@category.CategoryId">Supprimer</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

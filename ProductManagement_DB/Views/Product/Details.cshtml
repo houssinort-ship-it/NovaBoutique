@@ -1,0 +1,87 @@
+@model Product
+@{
+    ViewData["Title"] = Model.Name;
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var culture = CultureInfo.GetCultureInfo("fr-TN");
+}
+
+<section class="detail-page">
+    <div class="page-shell">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            <a asp-controller="Product" asp-action="Index">Articles</a>
+            @if (Model.Category is not null)
+            {
+                <span aria-hidden="true">/</span>
+                <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@Model.CategoryId">@Model.Category.CategoryName</a>
+            }
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">@Model.Name</span>
+        </nav>
+
+        <div class="detail-layout">
+            <div class="detail-image-frame">
+                @if (!string.IsNullOrWhiteSpace(Model.Image))
+                {
+                    <img src="@Url.Content("~/images/" + Model.Image)" alt="@Model.Name" width="1024" height="1024" data-image-fallback />
+                    <div class="image-placeholder image-placeholder--large is-hidden" role="img" aria-label="Image indisponible pour @Model.Name"><span>Image indisponible</span><b>NØVA</b></div>
+                }
+                else
+                {
+                    <div class="image-placeholder image-placeholder--large" role="img" aria-label="Aucune image disponible pour @Model.Name"><span>Photo à venir</span><b>NØVA</b></div>
+                }
+            </div>
+
+            <div class="detail-copy">
+                <p class="page-overline">@(Model.Category?.CategoryName ?? "Sans catégorie")</p>
+                <h1>@Model.Name</h1>
+
+                <div class="detail-buy">
+                    <p class="detail-price">@Model.Price.ToString("N2", culture) <span>TND</span></p>
+                    @if (Model.IsOutOfStock)
+                    {
+                        <span class="stock-pill stock-pill--empty"><span aria-hidden="true"></span>Rupture de stock</span>
+                    }
+                    else if (Model.IsLowStock)
+                    {
+                        <span class="stock-pill stock-pill--low"><span aria-hidden="true"></span>Plus que @Model.QteStock en stock</span>
+                    }
+                    else
+                    {
+                        <span class="stock-pill stock-pill--available"><span aria-hidden="true"></span>@Model.QteStock unités disponibles</span>
+                    }
+                </div>
+
+                <dl class="detail-facts">
+                    <div><dt>Référence</dt><dd>#@Model.ProductId.ToString("D4")</dd></div>
+                    <div><dt>Famille</dt><dd>@(Model.Category?.CategoryName ?? "Sans catégorie")</dd></div>
+                    <div><dt>Disponibilité</dt><dd>@(Model.IsAvailable ? "Expédition sous 48 h" : "Réapprovisionnement en cours")</dd></div>
+                </dl>
+
+                <div class="detail-actions">
+                    @if (Model.IsAvailable)
+                    {
+                        <a class="button button--primary" asp-controller="Panier" asp-action="AddProduct" asp-route-id="@Model.ProductId">
+                            Ajouter au panier <span aria-hidden="true">＋</span>
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="button button--secondary is-disabled">Article épuisé</span>
+                    }
+                    <a class="button button--secondary" asp-controller="Product" asp-action="Index">Continuer mes achats</a>
+                </div>
+
+                @if (canManage)
+                {
+                    <div class="detail-admin">
+                        <span>Gestion de l’article</span>
+                        <a class="table-action" asp-action="Edit" asp-route-id="@Model.ProductId">Modifier</a>
+                        <a class="table-action table-action--danger" asp-action="Delete" asp-route-id="@Model.ProductId">Supprimer</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>

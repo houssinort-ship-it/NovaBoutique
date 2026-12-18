@@ -1,0 +1,41 @@
+@model IEnumerable<Category>?
+@{
+    var categories = Model?.ToList() ?? new List<Category>();
+    var currentCategory = ViewData["CategoryId"] as int?;
+}
+
+<div class="sidebar-panel">
+    <div class="sidebar-panel__head">
+        <h2>Catégories</h2>
+        <span class="sidebar-panel__count">@categories.Count</span>
+    </div>
+
+    @if (categories.Count == 0)
+    {
+        <p class="sidebar-panel__empty">Aucune catégorie disponible.</p>
+    }
+    else
+    {
+        <ul class="sidebar-list">
+            <li>
+                <a class="sidebar-list__link @(currentCategory is null ? "is-active" : "")"
+                   asp-controller="Product" asp-action="Index"
+                   aria-current="@(currentCategory is null ? "true" : null)">
+                    <span>Toutes les catégories</span>
+                </a>
+            </li>
+            @foreach (var categorie in categories)
+            {
+                var isActive = currentCategory == categorie.CategoryId;
+                <li>
+                    <a class="sidebar-list__link @(isActive ? "is-active" : "")"
+                       asp-controller="Product" asp-action="Index"
+                       asp-route-categoryId="@categorie.CategoryId"
+                       aria-current="@(isActive ? "true" : null)">
+                        <span>@categorie.CategoryName</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</div>

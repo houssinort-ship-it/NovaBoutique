@@ -1,0 +1,134 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using ProductManagement_DB.Data;
+using ProductManagement_DB.Infrastructure;
+using ProductManagement_DB.Models;
+using ProductManagement_DB.Models.Help;
+using ProductManagement_DB.Models.Repositories;
+using ProductManagement_DB.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// --- Culture : prix et dates au format français ------------------------------------------
+var culture = CultureInfo.GetCultureInfo("fr-FR");
+CultureInfo.DefaultThreadCurrentCulture = culture;
+CultureInfo.DefaultThreadCurrentUICulture = culture;
+
+// --- Base de données ---------------------------------------------------------------------
+var connectionString = builder.Configuration.GetConnectionString("ProductDBConnection")
+    ?? throw new InvalidOperationException(
+        "La chaîne de connexion 'ProductDBConnection' est absente de la configuration.");
+
+builder.Services.AddDbContextPool<AppDbContext>(options =>
+    options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
+
+// --- ASP.NET Identity --------------------------------------------------------------
+builder.Services
+    .AddIdentity<IdentityUser, IdentityRole>(options =>
+    {
+        // Politique de mot de passe de l'application.
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequiredLength = 6;
+
+        options.User.RequireUniqueEmail = true;
+        options.SignIn.RequireConfirmedAccount = false;
+
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    })
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.LogoutPath = "/Account/Logout";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+    options.Cookie.Name = "Nova.Auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+});
+
+// --- Dépôts et services de l'application -------------------------------------------------
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
+builder.Services.AddScoped<ICategorieRepository, CategoryRepository>();
+builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+
+builder.Services.AddScoped<ICatalogService, CatalogService>();
+builder.Services.AddScoped<IProductQueryService, ProductQueryService>();
+builder.Services.AddScoped<IImageStorageService, ImageStorageService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IProductExportService, ProductExportService>();
+builder.Services.AddScoped<ICheckoutService, CheckoutService>();
+
+// --- Panier ------------------------------------------------------------------------
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromHours(4);
+    options.Cookie.Name = "Nova.Session";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
+
+builder.Services
+    .AddControllersWithViews(options =>
+    {
+        // Protection globale contre les requêtes forgées sur toutes les actions POST.
+        options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
+    })
+    .AddJsonOptions(options =>
+    {
+        // Le panier répond avec les noms de propriétés exacts attendus par Monscript.js
+        // (ct, Total, Quatite, TotalRow) : on conserve donc le nommage d'origine.
+        options.JsonSerializerOptions.PropertyNamingPolicy = null;
+    });
+
+var app = builder.Build();
+
+ListeCart.Configure(app.Services.GetRequiredService<IHttpContextAccessor>());
+
+// --- Pipeline HTTP -----------------------------------------------------------------------
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseDeveloperExceptionPage();
+}
+else
+{
+    app.UseHsts();
+}
+
+app.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}");
+app.UseHttpsRedirection();
+app.UseSecurityHeaders();
+app.UseRouting();
+
+app.UseSession();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapStaticAssets();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}")
+    .WithStaticAssets();
+
+// --- Rôles et comptes de démonstration ---------------------------------------------------
+await DbSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
+
+app.Run();
+
+/// <summary>Point d'entrée exposé aux tests d'intégration (WebApplicationFactory).</summary>
+public partial class Program
+{
+}

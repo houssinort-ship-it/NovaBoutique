@@ -1,0 +1,45 @@
+@model PanierViewModel
+@{
+    ViewData["Title"] = "Mon panier";
+}
+
+<section class="cart-page">
+    <div class="page-shell">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            <a asp-controller="Product" asp-action="Index">Articles</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Panier</span>
+        </nav>
+
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">VOTRE SÉLECTION</p>
+                <h1>Mon panier<span class="heading-period">.</span></h1>
+                <p class="page-intro">Ajustez les quantités, puis validez votre commande.</p>
+            </div>
+        </div>
+
+        @if (Model.IsEmpty)
+        {
+            <div class="empty-state">
+                <div class="empty-state__symbol" aria-hidden="true">N</div>
+                <h2>Votre panier est vide.</h2>
+                <p>Partez à la découverte de nos articles et faites-vous plaisir.</p>
+                <a class="button button--primary" asp-controller="Product" asp-action="Index">Voir les articles</a>
+            </div>
+        }
+        else
+        {
+            <div class="catalog-toolbar">
+                <p><strong>@Model.TotalQuantity</strong> @(Model.TotalQuantity == 1 ? "article" : "articles") dans le panier</p>
+            </div>
+            <partial name="_CartItems" model="Model" />
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/Monscript.js" asp-append-version="true"></script>
+}

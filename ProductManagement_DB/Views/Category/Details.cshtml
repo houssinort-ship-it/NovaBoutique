@@ -1,0 +1,47 @@
+@model Category
+@{
+    ViewData["Title"] = Model.CategoryName;
+    var productCount = ViewData["ProductCount"] as int? ?? 0;
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+}
+
+<section class="detail-page">
+    <div class="page-shell">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            <a asp-controller="Product" asp-action="Index">Articles</a>
+            <span aria-hidden="true">/</span>
+            <a asp-controller="Category" asp-action="Index">Catégories</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">@Model.CategoryName</span>
+        </nav>
+        <a class="back-link" asp-action="Index"><span aria-hidden="true">←</span> Retour aux catégories</a>
+        <div class="detail-layout detail-layout--category">
+            <div class="category-spotlight">
+                <span class="category-spotlight__mark" aria-hidden="true"></span>
+                <p class="page-overline">CATÉGORIE N° @Model.CategoryId.ToString("D3")</p>
+                <h1>@Model.CategoryName<span class="heading-period">.</span></h1>
+                <p class="page-intro">
+                    @productCount @(productCount == 1 ? "article rattaché" : "articles rattachés") à cette catégorie.
+                </p>
+            </div>
+            <div class="detail-copy">
+                <dl class="detail-facts">
+                    <div><dt>Identifiant</dt><dd>#@Model.CategoryId</dd></div>
+                    <div><dt>Articles</dt><dd>@productCount</dd></div>
+                </dl>
+                <div class="detail-actions">
+                    <a class="button button--primary" asp-controller="Product" asp-action="Index" asp-route-categoryId="@Model.CategoryId">
+                        Voir les articles
+                    </a>
+                    @if (canManage)
+                    {
+                        <a class="button button--secondary" asp-action="Edit" asp-route-id="@Model.CategoryId">Modifier</a>
+                        <a class="button button--quiet-danger" asp-action="Delete" asp-route-id="@Model.CategoryId">Supprimer</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

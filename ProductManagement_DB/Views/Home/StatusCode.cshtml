@@ -1,0 +1,35 @@
+@model int
+@{
+    var code = Model;
+    var isNotFound = code == 404;
+    ViewData["Title"] = isNotFound ? "Page introuvable" : "Une erreur est survenue";
+    var traceId = ViewData["TraceId"] as string;
+}
+
+<section class="form-page">
+    <div class="page-shell page-shell--narrow">
+        <div class="status-panel @(isNotFound ? "" : "status-panel--danger")">
+            <p class="page-overline">ERREUR @code</p>
+            @if (isNotFound)
+            {
+                <h1>Cette page est introuvable<span class="heading-period">.</span></h1>
+                <p>Le lien que vous avez suivi est peut-être obsolète, ou l’article a été retiré du catalogue.</p>
+            }
+            else
+            {
+                <h1>Une erreur est survenue<span class="heading-period">.</span></h1>
+                <p>Le problème a été journalisé et nous allons le traiter. Vous pouvez réessayer dans un instant.</p>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(traceId))
+            {
+                <p class="form-hint">Référence de l’incident : <code>@traceId</code></p>
+            }
+
+            <div class="form-actions">
+                <a class="button button--primary" asp-controller="Product" asp-action="Index">Retour aux articles</a>
+                <a class="button button--secondary" asp-controller="Home" asp-action="Index">Vue d’ensemble</a>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,27 @@
+@model Product
+@{
+    ViewData["Title"] = "Supprimer l’article";
+}
+
+<section class="confirm-page">
+    <div class="page-shell page-shell--narrow">
+        <a class="back-link" asp-action="Details" asp-route-id="@Model.ProductId"><span aria-hidden="true">←</span> Retour à l’article</a>
+        <div class="confirm-panel">
+            <p class="page-overline page-overline--danger">SUPPRESSION D’ARTICLE</p>
+            <h1>Supprimer cet article&nbsp;?</h1>
+            <p class="confirm-copy">Cette action supprimera <strong>@Model.Name</strong> du catalogue. Cette opération est définitive.</p>
+            <div class="confirm-product">
+                @if (!string.IsNullOrWhiteSpace(Model.Image))
+                { <img src="@Url.Content("~/images/" + Model.Image)" alt="" data-image-fallback /><div class="image-placeholder image-placeholder--thumb is-hidden" aria-hidden="true"><b>NØVA</b></div> }
+                else
+                { <div class="image-placeholder image-placeholder--thumb" aria-hidden="true"><b>NØVA</b></div> }
+                <div><h2>@Model.Name</h2><p>@(Model.Category?.CategoryName ?? "Sans catégorie") · @Model.QteStock unité(s)</p></div>
+                <strong>@Model.Price.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-TN")) TND</strong>
+            </div>
+            <form asp-action="Delete" asp-route-id="@Model.ProductId" method="post" class="form-actions">
+                <button type="submit" class="button button--danger">Confirmer la suppression</button>
+                <a class="button button--secondary" asp-action="Index">Garder l’article</a>
+            </form>
+        </div>
+    </div>
+</section>

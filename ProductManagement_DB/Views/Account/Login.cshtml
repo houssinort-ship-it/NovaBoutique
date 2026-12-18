@@ -1,0 +1,50 @@
+@model ProductManagement_DB.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Connexion";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+
+<section class="form-page">
+    <div class="page-shell page-shell--narrow">
+        <div class="form-heading">
+            <p class="page-overline">ESPACE CLIENT</p>
+            <h1>Connexion<span class="heading-period">.</span></h1>
+            <p>Accédez à votre panier et à vos commandes.</p>
+        </div>
+
+        <form asp-action="Login" asp-route-returnUrl="@returnUrl" method="post" class="nova-form auth-form">
+            <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+            <div class="form-field">
+                <label asp-for="Email">Adresse e-mail</label>
+                <input asp-for="Email" class="form-control" type="email" autocomplete="email" placeholder="prenom.nom@exemple.tn" />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+
+            <div class="form-field">
+                <label asp-for="Password">Mot de passe</label>
+                <input asp-for="Password" class="form-control" type="password" autocomplete="current-password" placeholder="••••••" />
+                <span asp-validation-for="Password" class="field-error"></span>
+            </div>
+
+            <div class="form-check">
+                <input asp-for="RememberMe" class="form-check-input" />
+                <label asp-for="RememberMe" class="form-check-label">Se souvenir de moi</label>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="button button--primary">Se connecter</button>
+                <a class="button button--secondary" asp-action="Register">Créer un compte</a>
+            </div>
+        </form>
+
+        <p class="auth-hint">
+            Compte de démonstration : <strong>@ViewData["DemoEmail"]</strong> — mot de passe défini dans
+            <code>appsettings.Development.json</code>.
+        </p>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

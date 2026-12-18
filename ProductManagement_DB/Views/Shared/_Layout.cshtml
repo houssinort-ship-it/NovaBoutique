@@ -1,0 +1,194 @@
+@using Microsoft.AspNetCore.Identity
+@using ProductManagement_DB.Models.Help
+@inject SignInManager<IdentityUser> SignInManager
+@inject UserManager<IdentityUser> UserManager
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var isHomeArea = currentController == "Home" && currentAction == "Index";
+    var isProductArea = currentController == "Product";
+    var isCategoryArea = currentController == "Category";
+    var isDashboardArea = currentController == "Home" && currentAction == "Dashboard";
+    var isAdminArea = currentController == "Admin";
+    var isCartArea = currentController == "Panier";
+    var isSignedIn = SignInManager.IsSignedIn(User);
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var isAdmin = User.IsInRole("Admin");
+    var cartCount = ListeCart.Instance.GetTotalQuantity();
+    var sidebarCategories = ViewData["Categories"] as IEnumerable<Category>;
+}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f3ed" />
+    <title>@ViewData["Title"] — NØVA</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/ProductManagement_DB.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Aller au contenu principal</a>
+
+    <header class="nova-header" data-header>
+        <div class="nova-header__inner">
+            <a class="nova-brand" asp-controller="Product" asp-action="Index" aria-label="NØVA, catalogue des articles">
+                <span class="nova-brand__mark" aria-hidden="true">N</span>
+                <span>NØVA</span>
+            </a>
+
+            <button class="nova-menu-toggle" type="button" data-menu-toggle
+                    aria-controls="novaNavigation" aria-expanded="false" aria-label="Ouvrir le menu">
+                <span></span><span></span>
+            </button>
+
+            <div class="collapse nova-navigation" id="novaNavigation" data-menu>
+                <nav class="nova-links" aria-label="Navigation principale">
+                    <a class="@(isHomeArea ? "is-active" : "")" asp-controller="Home" asp-action="Index" aria-current="@(isHomeArea ? "page" : null)">Vue d’ensemble</a>
+                    <a class="@(isProductArea ? "is-active" : "")" asp-controller="Product" asp-action="Index" aria-current="@(isProductArea ? "page" : null)">Articles</a>
+                    <a class="@(isCategoryArea ? "is-active" : "")" asp-controller="Category" asp-action="Index" aria-current="@(isCategoryArea ? "page" : null)">Catégories</a>
+                    @if (canManage)
+                    {
+                        <a class="@(isDashboardArea ? "is-active" : "")" asp-controller="Home" asp-action="Dashboard" aria-current="@(isDashboardArea ? "page" : null)">Tableau de bord</a>
+                    }
+                    @if (isAdmin)
+                    {
+                        <div class="nova-dropdown" data-dropdown>
+                            <button type="button" class="nova-dropdown__toggle @(isAdminArea ? "is-active" : "")" aria-expanded="false" aria-haspopup="true" data-dropdown-toggle>
+                                Administration <span aria-hidden="true">▾</span>
+                            </button>
+                            <div class="nova-dropdown__menu" data-dropdown-menu hidden>
+                                <a asp-controller="Admin" asp-action="CreateRole">Créer un rôle</a>
+                                <a asp-controller="Admin" asp-action="ListRoles">Liste des rôles</a>
+                                <span class="nova-dropdown__divider" aria-hidden="true"></span>
+                                <a asp-controller="Admin" asp-action="Users">Comptes utilisateurs</a>
+                            </div>
+                        </div>
+                    }
+                </nav>
+
+                <div class="nova-actions">
+                    <button class="nova-sidebar-toggle" type="button" id="toggleMenu"
+                            aria-controls="sidebar" aria-expanded="false"
+                            title="Afficher ou masquer la liste des catégories">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h9"></path></svg>
+                        <span class="visually-hidden">Ouvrir la liste des catégories</span>
+                    </button>
+
+                    <form class="nova-search" asp-controller="Product" asp-action="Search" method="get" role="search">
+                        <label class="visually-hidden" for="catalogSearch">Rechercher un article ou une catégorie</label>
+                        <input id="catalogSearch" type="search" name="val" value="@(currentAction == "Search" ? Context.Request.Query["val"] : "")" placeholder="Rechercher…" />
+                        <button type="submit" aria-label="Lancer la recherche">
+                            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.6"></circle><path d="m13 13 4 4"></path></svg>
+                        </button>
+                    </form>
+
+                    <a class="nova-cart @(isCartArea ? "is-active" : "")" asp-controller="Panier" asp-action="Index" aria-label="Mon panier : @cartCount article(s)">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h2l2.2 9.3h8.1l1.9-6.5H6.1"></path><circle cx="8.4" cy="16.2" r="1.2"></circle><circle cx="14.6" cy="16.2" r="1.2"></circle></svg>
+                        <span>Panier</span>
+                        @if (cartCount > 0)
+                        {
+                            <b class="nova-cart__count" aria-hidden="true">@cartCount</b>
+                        }
+                    </a>
+
+                    @if (isSignedIn)
+                    {
+                        <div class="nova-dropdown" data-dropdown>
+                            <button type="button" class="nova-account" aria-expanded="false" aria-haspopup="true" data-dropdown-toggle>
+                                <span class="nova-account__initial" aria-hidden="true">@(User.Identity?.Name?.Substring(0, 1).ToUpperInvariant())</span>
+                                <span class="nova-account__name">@User.Identity?.Name</span>
+                                <span aria-hidden="true">▾</span>
+                            </button>
+                            <div class="nova-dropdown__menu nova-dropdown__menu--right" data-dropdown-menu hidden>
+                                <a asp-controller="Account" asp-action="Orders">Mes commandes</a>
+                                @if (canManage)
+                                {
+                                    <a asp-controller="Home" asp-action="Dashboard">Tableau de bord</a>
+                                }
+                                <span class="nova-dropdown__divider" aria-hidden="true"></span>
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="nova-dropdown__action">Se déconnecter</button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <a class="nova-signin" asp-controller="Account" asp-action="Login">Connexion</a>
+                        <a class="button button--primary nova-signup" asp-controller="Account" asp-action="Register">Créer un compte</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="nova-workspace" data-workspace>
+        <aside class="nova-sidebar" id="sidebar" aria-label="Filtrer par catégorie" hidden>
+            <partial name="_CategoriesMenu" model="sidebarCategories" />
+        </aside>
+        <div class="nova-content" id="mainContent">
+            <main id="main-content" role="main">
+                <partial name="_FlashMessages" />
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <footer class="nova-footer">
+        <div class="nova-footer__inner">
+            <div class="nova-footer__brand-block">
+                <a class="nova-footer__brand" asp-controller="Home" asp-action="Index">NØVA<span>Mobilier &amp; objets</span></a>
+                <p class="nova-footer__lead">Des pièces dessinées avec sobriété, fabriquées en petites séries et suivies en stock au quotidien.</p>
+            </div>
+
+            <nav class="nova-footer__col" aria-label="Boutique">
+                <h2>Boutique</h2>
+                <a asp-controller="Product" asp-action="Index">Tous les articles</a>
+                <a asp-controller="Category" asp-action="Index">Catégories</a>
+                <a asp-controller="Panier" asp-action="Index">Mon panier</a>
+            </nav>
+
+            <nav class="nova-footer__col" aria-label="Compte">
+                <h2>Compte</h2>
+                @if (isSignedIn)
+                {
+                    <a asp-controller="Account" asp-action="Orders">Mes commandes</a>
+                    @if (canManage)
+                    {
+                        <a asp-controller="Home" asp-action="Dashboard">Tableau de bord</a>
+                    }
+                    @if (isAdmin)
+                    {
+                        <a asp-controller="Admin" asp-action="ListRoles">Administration</a>
+                    }
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login">Connexion</a>
+                    <a asp-controller="Account" asp-action="Register">Créer un compte</a>
+                }
+            </nav>
+
+            <div class="nova-footer__col">
+                <h2>Atelier</h2>
+                <p>Avenue Habib Bourguiba<br />1000 Tunis, Tunisie</p>
+                <p>contact@atelier-nova.tn</p>
+                <p>Du lundi au samedi<br />9h – 18h</p>
+            </div>
+        </div>
+
+        <div class="nova-footer__legal">
+            <span>© @DateTime.Now.Year NØVA — Atelier de mobilier et d’objets</span>
+            <span>Prix affichés en dinars tunisiens, taxes comprises.</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/CustomScript.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

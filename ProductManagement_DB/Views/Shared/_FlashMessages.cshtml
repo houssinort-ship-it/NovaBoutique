@@ -1,0 +1,35 @@
+@{
+    var success = TempData["SuccessMessage"] as string;
+    var error = TempData["ErrorMessage"] as string;
+    var info = TempData["InfoMessage"] as string;
+}
+
+@if (!string.IsNullOrWhiteSpace(success) || !string.IsNullOrWhiteSpace(error) || !string.IsNullOrWhiteSpace(info))
+{
+    <div class="nova-flash" role="status" aria-live="polite">
+        @if (!string.IsNullOrWhiteSpace(success))
+        {
+            <div class="nova-flash__item nova-flash__item--success" data-flash>
+                <span class="nova-flash__icon" aria-hidden="true">✓</span>
+                <p>@success</p>
+                <button type="button" class="nova-flash__close" data-flash-close aria-label="Fermer le message">×</button>
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="nova-flash__item nova-flash__item--error" data-flash role="alert">
+                <span class="nova-flash__icon" aria-hidden="true">!</span>
+                <p>@error</p>
+                <button type="button" class="nova-flash__close" data-flash-close aria-label="Fermer le message">×</button>
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(info))
+        {
+            <div class="nova-flash__item" data-flash>
+                <span class="nova-flash__icon" aria-hidden="true">i</span>
+                <p>@info</p>
+                <button type="button" class="nova-flash__close" data-flash-close aria-label="Fermer le message">×</button>
+            </div>
+        }
+    </div>
+}

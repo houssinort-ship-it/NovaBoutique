@@ -1,0 +1,62 @@
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace ProductManagement_DB.Models;
+
+/// <summary>
+/// Article du catalogue.
+/// </summary>
+public class Product
+{
+    public int ProductId { get; set; }
+
+    [Required(ErrorMessage = "Le nom de l'article est obligatoire.")]
+    [StringLength(50, MinimumLength = 5, ErrorMessage = "Le nom doit contenir entre 5 et 50 caractères.")]
+    [Display(Name = "Nom")]
+    public string Name { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Le prix est obligatoire.")]
+    [Range(0, 999999, ErrorMessage = "Le prix doit être compris entre 0 et 999999.")]
+    [Display(Name = "Prix en dinar :")]
+    public float Price { get; set; }
+
+    [Required(ErrorMessage = "La quantité est obligatoire.")]
+    [Range(0, int.MaxValue, ErrorMessage = "La quantité ne peut pas être négative.")]
+    [Display(Name = "Quantité en unité :")]
+    public int QteStock { get; set; }
+
+    [Range(0, int.MaxValue, ErrorMessage = "Le seuil d'alerte ne peut pas être négatif.")]
+    [Display(Name = "Seuil d'alerte stock :")]
+    public int StockAlertThreshold { get; set; } = 5;
+
+    [Display(Name = "Catégorie")]
+    public int CategoryId { get; set; }
+
+    public Category? Category { get; set; }
+
+    [Display(Name = "Image :")]
+    [StringLength(260)]
+    public string? Image { get; set; }
+
+    /// <summary>Suppression douce : l'article reste en base pour l'audit.</summary>
+    public bool IsDeleted { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public DateTime? UpdatedAt { get; set; }
+
+    /// <summary>Nom du fichier de repli lorsque l'article n'a pas de photo.</summary>
+    public const string DefaultImage = "noimage.jpg";
+
+    [NotMapped]
+    public string ImagePath => string.IsNullOrWhiteSpace(Image) ? DefaultImage : Image;
+
+    [NotMapped]
+    public bool IsOutOfStock => QteStock <= 0;
+
+    [NotMapped]
+    public bool IsLowStock => QteStock > 0 && QteStock <= StockAlertThreshold;
+
+    [NotMapped]
+    public bool IsAvailable => QteStock > 0;
+}

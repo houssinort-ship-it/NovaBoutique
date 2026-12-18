@@ -1,0 +1,54 @@
+@model Order
+@{
+    ViewData["Title"] = "Commande confirmée";
+    var culture = CultureInfo.GetCultureInfo("fr-TN");
+}
+
+<section class="form-page">
+    <div class="page-shell page-shell--narrow">
+        <div class="status-panel status-panel--success">
+            <p class="page-overline">COMMANDE N° @Model.Id.ToString("D5")</p>
+            <h1>Votre commande a été validée<span class="heading-period">.</span></h1>
+            <p>Merci @Model.CustomerName, votre commande a bien été enregistrée.</p>
+
+            <dl class="order-recap">
+                <div>
+                    <dt>Date</dt>
+                    <dd>@Model.OrderDate.ToLocalTime().ToString("dd/MM/yyyy · HH:mm", CultureInfo.GetCultureInfo("fr-FR"))</dd>
+                </div>
+                <div>
+                    <dt>Montant total</dt>
+                    <dd><strong>@Model.TotalAmount.ToString("N2", culture) TND</strong></dd>
+                </div>
+                <div>
+                    <dt>Adresse de livraison</dt>
+                    <dd>@Model.Address</dd>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.PaymentMethod))
+                {
+                    <div>
+                        <dt>Paiement</dt>
+                        <dd>@Model.PaymentMethod</dd>
+                    </div>
+                }
+            </dl>
+
+            <h2 class="order-recap__title">Articles commandés</h2>
+            <ul class="checkout-lines">
+                @foreach (var item in Model.Items)
+                {
+                    <li>
+                        <span class="checkout-lines__name">@item.ProductName</span>
+                        <span class="checkout-lines__qty">@item.Quantity × @item.Price.ToString("N2", culture) TND</span>
+                        <strong>@item.LineTotal.ToString("N2", culture) TND</strong>
+                    </li>
+                }
+            </ul>
+
+            <div class="form-actions">
+                <a class="button button--primary" asp-controller="Product" asp-action="Index">Continuer mes achats</a>
+                <a class="button button--secondary" asp-controller="Account" asp-action="Orders">Mes commandes</a>
+            </div>
+        </div>
+    </div>
+</section>

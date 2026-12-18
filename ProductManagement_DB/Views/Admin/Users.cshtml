@@ -1,0 +1,79 @@
+@model IEnumerable<UserListItemViewModel>
+@{
+    ViewData["Title"] = "Comptes utilisateurs";
+    var users = Model?.ToList() ?? new List<UserListItemViewModel>();
+}
+
+<section class="category-page">
+    <div class="page-shell">
+        <partial name="_AdminNav" />
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">ADMINISTRATION</p>
+                <h1>Comptes<span class="heading-period">.</span></h1>
+                <p class="page-intro">Vue d’ensemble des comptes et de leurs rôles.</p>
+            </div>
+            <a class="button button--secondary" asp-action="ListRoles">Gérer les rôles</a>
+        </div>
+
+        <div class="catalog-toolbar">
+            <p><strong>@users.Count</strong> @(users.Count == 1 ? "compte" : "comptes")</p>
+        </div>
+
+        @if (users.Count == 0)
+        {
+            <div class="empty-state empty-state--compact">
+                <div class="empty-state__symbol" aria-hidden="true">N</div>
+                <h2>Aucun compte enregistré.</h2>
+                <p>Les utilisateurs inscrits apparaîtront ici.</p>
+            </div>
+        }
+        else
+        {
+            <div class="category-table-wrap">
+                <table class="category-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Compte</th>
+                            <th scope="col">E-mail</th>
+                            <th scope="col">Rôles</th>
+                            <th scope="col">État</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in users)
+                        {
+                            <tr>
+                                <td><span class="category-name-mark" aria-hidden="true"></span><strong>@user.UserName</strong></td>
+                                <td class="muted">@user.Email</td>
+                                <td>
+                                    @if (user.Roles.Count == 0)
+                                    {
+                                        <span class="tag">aucun rôle</span>
+                                    }
+                                    else
+                                    {
+                                        foreach (var role in user.Roles)
+                                        {
+                                            <span class="tag tag--role">@role</span>
+                                        }
+                                    }
+                                </td>
+                                <td>
+                                    @if (user.IsLockedOut)
+                                    {
+                                        <span class="tag tag--danger">verrouillé</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="stock-pill stock-pill--available"><span aria-hidden="true"></span>actif</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

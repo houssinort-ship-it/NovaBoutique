@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Introuvable";
+    var message = ViewData["ErrorMessage"] as string;
+}
+
+<section class="form-page">
+    <div class="page-shell page-shell--narrow">
+        <div class="status-panel">
+            <p class="page-overline">INTROUVABLE</p>
+            <h1>Cette page n’existe pas<span class="heading-period">.</span></h1>
+            <p>@(string.IsNullOrWhiteSpace(message) ? "La ressource demandée est introuvable ou a été supprimée." : message)</p>
+            <div class="form-actions">
+                <a class="button button--primary" asp-controller="Product" asp-action="Index">Retour aux articles</a>
+                <a class="button button--secondary" asp-controller="Home" asp-action="Index">Vue d’ensemble</a>
+            </div>
+        </div>
+    </div>
+</section>

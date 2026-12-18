@@ -1,0 +1,21 @@
+@{
+    ViewData["Title"] = "Accès refusé";
+}
+
+<section class="form-page">
+    <div class="page-shell page-shell--narrow">
+        <div class="status-panel status-panel--denied">
+            <p class="page-overline page-overline--danger">ACCÈS REFUSÉ</p>
+            <h1>Vous n’avez pas les droits nécessaires<span class="heading-period">.</span></h1>
+            <p>
+                Votre compte est bien connecté, mais cette page est réservée aux rôles
+                <strong>Admin</strong> ou <strong>Manager</strong>. Si vous pensez qu’il s’agit d’une erreur,
+                contactez un administrateur.
+            </p>
+            <div class="form-actions">
+                <a class="button button--primary" asp-controller="Product" asp-action="Index">Retour aux articles</a>
+                <a class="button button--secondary" asp-controller="Home" asp-action="Index">Vue d’ensemble</a>
+            </div>
+        </div>
+    </div>
+</section>

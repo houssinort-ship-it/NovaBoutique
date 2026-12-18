@@ -1,0 +1,73 @@
+@model IEnumerable<IdentityRole>
+@{
+    ViewData["Title"] = "Rôles";
+    var roles = Model?.ToList() ?? new List<IdentityRole>();
+    var counts = ViewData["UserCounts"] as IReadOnlyDictionary<string, int> ?? new Dictionary<string, int>();
+    string[] systemRoles = ["Admin", "Manager", "User"];
+}
+
+<section class="category-page">
+    <div class="page-shell">
+        <partial name="_AdminNav" />
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">ADMINISTRATION</p>
+                <h1>Rôles<span class="heading-period">.</span></h1>
+                <p class="page-intro">Créez, renommez et attribuez les rôles de l’application.</p>
+            </div>
+            <a class="button button--primary" asp-action="CreateRole"><span aria-hidden="true">＋</span> Nouveau rôle</a>
+        </div>
+
+        <div class="catalog-toolbar">
+            <p><strong>@roles.Count</strong> @(roles.Count == 1 ? "rôle" : "rôles")</p>
+        </div>
+
+        @if (roles.Count == 0)
+        {
+            <div class="empty-state empty-state--compact">
+                <div class="empty-state__symbol" aria-hidden="true">N</div>
+                <h2>Aucun rôle créé pour le moment.</h2>
+                <p>Commencez par créer le rôle Admin, puis attribuez-le à votre compte.</p>
+                <a class="button button--primary" asp-action="CreateRole">Créer un rôle</a>
+            </div>
+        }
+        else
+        {
+            <div class="role-grid">
+                @foreach (var role in roles)
+                {
+                    var isSystem = role.Name is not null && systemRoles.Contains(role.Name, StringComparer.OrdinalIgnoreCase);
+                    var userCount = role.Name is not null && counts.TryGetValue(role.Name, out var value) ? value : 0;
+                    <article class="role-card">
+                        <div class="role-card__head">
+                            <p class="role-card__id">IDENTIFIANT : @role.Id</p>
+                            @if (isSystem)
+                            {
+                                <span class="tag tag--system">Rôle système</span>
+                            }
+                        </div>
+                        <h2>@role.Name</h2>
+                        <p class="role-card__meta">@userCount @(userCount == 1 ? "utilisateur" : "utilisateurs")</p>
+                        <div class="role-card__actions">
+                            <a class="table-action" asp-action="EditRole" asp-route-id="@role.Id">Modifier</a>
+                            @if (!isSystem)
+                            {
+                                <span id="deleteSpan_@role.Id">
+                                    <a class="table-action table-action--danger" href="#"
+                                       onclick="confirmDelete('@role.Id', true); return false;">Supprimer</a>
+                                </span>
+                                <span id="confirmDeleteSpan_@role.Id" style="display:none">
+                                    <span class="role-card__confirm">Confirmer ?</span>
+                                    <form method="post" asp-action="DeleteRole" asp-route-id="@role.Id" class="role-card__form">
+                                        <button type="submit" class="table-action table-action--danger">Oui</button>
+                                        <a class="table-action" href="#" onclick="confirmDelete('@role.Id', false); return false;">Non</a>
+                                    </form>
+                                </span>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>

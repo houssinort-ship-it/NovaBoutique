@@ -1,0 +1,27 @@
+@model PanierViewModel
+@{
+    ViewData["Title"] = "Article ajouté";
+}
+
+<section class="cart-page">
+    <div class="page-shell">
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">AJOUT CONFIRMÉ</p>
+                <h1>Article ajouté au panier<span class="heading-period">.</span></h1>
+                <p class="page-intro">Vous pouvez continuer vos achats ou passer commande dès maintenant.</p>
+            </div>
+        </div>
+
+        <div class="catalog-toolbar">
+            <p><strong>@Model.TotalQuantity</strong> @(Model.TotalQuantity == 1 ? "article" : "articles") dans le panier</p>
+            <a class="table-action" asp-controller="Product" asp-action="Index">Continuer mes achats</a>
+        </div>
+
+        <partial name="_CartItems" model="Model" />
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/Monscript.js" asp-append-version="true"></script>
+}

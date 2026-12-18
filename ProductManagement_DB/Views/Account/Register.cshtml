@@ -1,0 +1,48 @@
+@model ProductManagement_DB.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Créer un compte";
+}
+
+<section class="form-page">
+    <div class="page-shell page-shell--narrow">
+        <div class="form-heading">
+            <p class="page-overline">ESPACE CLIENT</p>
+            <h1>Créer un compte<span class="heading-period">.</span></h1>
+            <p>Quelques secondes suffisent pour commander vos articles.</p>
+        </div>
+
+        <form asp-action="Register" method="post" class="nova-form auth-form">
+            <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+            <div class="form-field">
+                <label asp-for="Email">Adresse e-mail</label>
+                <input asp-for="Email" class="form-control" type="email" autocomplete="email" placeholder="prenom.nom@exemple.tn" />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+
+            <div class="form-row">
+                <div class="form-field">
+                    <label asp-for="Password">Mot de passe</label>
+                    <input asp-for="Password" class="form-control" type="password" autocomplete="new-password" placeholder="••••••" />
+                    <span asp-validation-for="Password" class="field-error"></span>
+                </div>
+                <div class="form-field">
+                    <label asp-for="ConfirmPassword">Confirmer le mot de passe</label>
+                    <input asp-for="ConfirmPassword" class="form-control" type="password" autocomplete="new-password" placeholder="••••••" />
+                    <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+                </div>
+            </div>
+
+            <p class="form-hint">Au moins 6 caractères, avec une minuscule et un chiffre.</p>
+
+            <div class="form-actions">
+                <button type="submit" class="button button--primary">Créer mon compte</button>
+                <a class="button button--secondary" asp-action="Login">J’ai déjà un compte</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

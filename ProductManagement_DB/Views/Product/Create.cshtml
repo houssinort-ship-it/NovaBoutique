@@ -1,0 +1,52 @@
+@model ProductManagement_DB.ViewModels.CreateViewModel
+@{
+    ViewData["Title"] = "Nouvel article";
+}
+
+<section class="form-page">
+    <div class="page-shell page-shell--narrow">
+        <a class="back-link" asp-action="Index"><span aria-hidden="true">←</span> Retour aux articles</a>
+        <div class="form-heading"><p class="page-overline">NOUVELLE RÉFÉRENCE</p><h1>Ajouter un article<span class="heading-period">.</span></h1><p>Renseignez les informations essentielles de votre produit.</p></div>
+        <form asp-action="Create" method="post" enctype="multipart/form-data" class="nova-form">
+            <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+            <div class="form-field">
+                <label asp-for="Name">Nom de l’article</label>
+                <input asp-for="Name" class="form-control" placeholder="Ex. Lampe de table Alba" autocomplete="off" />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </div>
+            <div class="form-row">
+                <div class="form-field">
+                    <label asp-for="Price">Prix</label>
+                    <div class="input-suffix"><input asp-for="Price" class="form-control" type="number" step="0.01" min="0" placeholder="0,00" /><span>TND</span></div>
+                    <span asp-validation-for="Price" class="field-error"></span>
+                </div>
+                <div class="form-field">
+                    <label asp-for="QteStock">Quantité en stock</label>
+                    <div class="input-suffix"><input asp-for="QteStock" class="form-control" type="number" step="1" min="0" placeholder="0" /><span>unités</span></div>
+                    <span asp-validation-for="QteStock" class="field-error"></span>
+                </div>
+            </div>
+            <div class="form-field">
+                <label asp-for="StockAlertThreshold">Seuil d’alerte stock <span class="optional-label">Optionnel</span></label>
+                <div class="input-suffix"><input asp-for="StockAlertThreshold" class="form-control" type="number" step="1" min="0" placeholder="5" /><span>unités</span></div>
+                <span asp-validation-for="StockAlertThreshold" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="CategoryId">Catégorie</label>
+                <select asp-for="CategoryId" asp-items="ViewBag.CategoryId" class="form-select"><option value="">Choisir une catégorie</option></select>
+                <span asp-validation-for="CategoryId" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="ImagePath">Image du produit <span class="optional-label">Facultatif</span></label>
+                <div class="upload-control">
+                    <input asp-for="ImagePath" type="file" accept="image/*" class="upload-control__input" data-image-preview="createPreview" />
+                    <div class="upload-control__preview" id="createPreview"><span class="upload-control__icon" aria-hidden="true">＋</span><span class="upload-control__text">Choisir une image</span></div>
+                    <p>PNG, JPG ou autre format image accepté par votre navigateur.</p>
+                </div>
+                <span asp-validation-for="ImagePath" class="field-error"></span>
+            </div>
+            <div class="form-actions"><button type="submit" class="button button--primary">Enregistrer l’article</button><a class="button button--secondary" asp-action="Index">Annuler</a></div>
+        </form>
+    </div>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

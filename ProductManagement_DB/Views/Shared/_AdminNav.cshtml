@@ -1,0 +1,9 @@
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+}
+
+<nav class="admin-nav" aria-label="Administration">
+    <a class="@(action == "ListRoles" ? "is-active" : "")" asp-controller="Admin" asp-action="ListRoles">Rôles</a>
+    <a class="@(action == "CreateRole" ? "is-active" : "")" asp-controller="Admin" asp-action="CreateRole">Nouveau rôle</a>
+    <a class="@(action == "Users" ? "is-active" : "")" asp-controller="Admin" asp-action="Users">Comptes</a>
+</nav>

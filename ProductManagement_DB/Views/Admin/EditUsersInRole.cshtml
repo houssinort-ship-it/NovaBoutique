@@ -1,0 +1,58 @@
+@model List<UserRoleViewModel>
+@{
+    ViewData["Title"] = "Utilisateurs du rôle";
+    var roleId = ViewBag.roleId as string;
+    var roleName = ViewBag.roleName as string;
+}
+
+<section class="form-page">
+    <div class="page-shell page-shell--narrow">
+        <a class="back-link" asp-action="EditRole" asp-route-id="@roleId"><span aria-hidden="true">←</span> Retour au rôle</a>
+        <partial name="_AdminNav" />
+        <div class="form-heading">
+            <p class="page-overline">ROLE : @roleName</p>
+            <h1>Ajouter ou retirer des utilisateurs<span class="heading-period">.</span></h1>
+            <p>Cochez les comptes qui doivent appartenir à ce rôle, puis validez.</p>
+        </div>
+
+        <form method="post" asp-action="EditUsersInRole" asp-route-roleId="@roleId" class="nova-form">
+            <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+            @if (Model.Count == 0)
+            {
+                <div class="empty-state empty-state--compact">
+                    <h2>Aucun utilisateur enregistré.</h2>
+                    <p>Les comptes créés apparaîtront ici.</p>
+                </div>
+            }
+            else
+            {
+                <div class="card-panel">
+                    <ul class="check-list">
+                        @for (var i = 0; i < Model.Count; i++)
+                        {
+                            <li class="check-list__item">
+                                <input type="hidden" asp-for="@Model[i].UserId" />
+                                <input type="hidden" asp-for="@Model[i].UserName" />
+                                <input type="hidden" asp-for="@Model[i].Email" />
+                                <input asp-for="@Model[i].IsSelected" class="form-check-input" />
+                                <label class="form-check-label" asp-for="@Model[i].IsSelected">
+                                    <strong>@Model[i].UserName</strong>
+                                    @if (!string.IsNullOrWhiteSpace(Model[i].Email) && Model[i].Email != Model[i].UserName)
+                                    {
+                                        <span class="muted">@Model[i].Email</span>
+                                    }
+                                </label>
+                            </li>
+                        }
+                    </ul>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="button button--primary">Mettre à jour</button>
+                    <a class="button button--secondary" asp-action="EditRole" asp-route-id="@roleId">Annuler</a>
+                </div>
+            }
+        </form>
+    </div>
+</section>

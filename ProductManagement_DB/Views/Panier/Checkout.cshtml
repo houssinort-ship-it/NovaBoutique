@@ -1,0 +1,77 @@
+@model OrderViewModel
+@{
+    ViewData["Title"] = "Passer la commande";
+    var culture = CultureInfo.GetCultureInfo("fr-TN");
+}
+
+<section class="form-page">
+    <div class="page-shell">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            <a asp-controller="Panier" asp-action="Index">Panier</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Commande</span>
+        </nav>
+        <a class="back-link" asp-action="Index"><span aria-hidden="true">←</span> Retour au panier</a>
+        <div class="form-heading">
+            <p class="page-overline">PASSER LA COMMANDE</p>
+            <h1>Finaliser la commande<span class="heading-period">.</span></h1>
+            <p>Vérifiez vos articles et indiquez l’adresse de livraison.</p>
+        </div>
+
+        <div class="checkout-layout">
+            <form asp-action="Checkout" method="post" class="nova-form checkout-form">
+                <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+                <div class="form-field">
+                    <label asp-for="Address">Adresse de livraison</label>
+                    <input asp-for="Address" class="form-control" placeholder="Rue, code postal, ville" autocomplete="street-address" />
+                    <span asp-validation-for="Address" class="field-error"></span>
+                </div>
+
+                <div class="form-field">
+                    <label asp-for="PaymentMethod">Méthode de paiement</label>
+                    <select asp-for="PaymentMethod" class="form-select">
+                        <option value="CreditCard">Carte de crédit</option>
+                        <option value="Paypal">PayPal</option>
+                        <option value="CashOnDelivery">Paiement à la livraison</option>
+                    </select>
+                    <span asp-validation-for="PaymentMethod" class="field-error"></span>
+                </div>
+
+                <div class="form-field">
+                    <span class="form-field__label">Montant total</span>
+                    <p class="form-static"><strong>@Model.TotalAmount.ToString("N2", culture) TND</strong></p>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="button button--primary">Passer la commande</button>
+                    <a class="button button--secondary" asp-action="Index">Modifier le panier</a>
+                </div>
+            </form>
+
+            <aside class="checkout-aside" aria-label="Récapitulatif des articles">
+                <h2>Votre panier</h2>
+                <ul class="checkout-lines">
+                    @foreach (var item in Model.CartItems)
+                    {
+                        <li>
+                            <span class="checkout-lines__name">@item.ProductName</span>
+                            <span class="checkout-lines__qty">@item.Quantity × @item.Price.ToString("N2", culture) TND</span>
+                            <strong>@item.LineTotal.ToString("N2", culture) TND</strong>
+                        </li>
+                    }
+                </ul>
+                <div class="checkout-aside__total">
+                    <span>Total</span>
+                    <strong>@Model.TotalAmount.ToString("N2", culture) TND</strong>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

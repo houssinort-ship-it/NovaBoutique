@@ -1,0 +1,160 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Tableau de bord";
+    var culture = CultureInfo.GetCultureInfo("fr-TN");
+}
+
+<section class="dashboard-page">
+    <div class="page-shell">
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">PILOTAGE</p>
+                <h1>Tableau de bord<span class="heading-period">.</span></h1>
+                <p class="page-intro">L’état du catalogue, du stock et des commandes en un écran.</p>
+            </div>
+            <div class="heading-actions">
+                <a class="button button--secondary" asp-controller="Product" asp-action="ExportCsv">Exporter CSV</a>
+                <a class="button button--secondary" asp-controller="Product" asp-action="ExportExcel">Exporter Excel</a>
+            </div>
+        </div>
+
+        <div class="kpi-grid">
+            <article class="kpi">
+                <p class="kpi__label">Articles</p>
+                <p class="kpi__value">@Model.ProductCount</p>
+                <p class="kpi__meta">@Model.CategoryCount catégories</p>
+            </article>
+            <article class="kpi">
+                <p class="kpi__label">Valeur du stock</p>
+                <p class="kpi__value">@Model.TotalStockValue.ToString("N0", culture) <span>TND</span></p>
+                <p class="kpi__meta">@Model.TotalStockQuantity unités</p>
+            </article>
+            <article class="kpi @(Model.OutOfStockCount > 0 ? "kpi--danger" : "")">
+                <p class="kpi__label">Ruptures</p>
+                <p class="kpi__value">@Model.OutOfStockCount</p>
+                <p class="kpi__meta">@Model.LowStockCount en stock faible</p>
+            </article>
+            <article class="kpi">
+                <p class="kpi__label">Chiffre d’affaires</p>
+                <p class="kpi__value">@Model.OrdersRevenue.ToString("N0", culture) <span>TND</span></p>
+                <p class="kpi__meta">@Model.OrderCount commandes</p>
+            </article>
+        </div>
+
+        <div class="dashboard-columns">
+            <section class="card-panel" aria-labelledby="breakdownTitle">
+                <div class="card-panel__head">
+                    <h2 id="breakdownTitle">Répartition par catégorie</h2>
+                </div>
+                <div class="card-panel__body">
+                    @if (Model.Breakdown.Count == 0)
+                    {
+                        <p class="muted">Aucune catégorie enregistrée.</p>
+                    }
+                    else
+                    {
+                        <ul class="bar-chart">
+                            @foreach (var item in Model.Breakdown)
+                            {
+                                var share = Math.Max(4, item.Share);
+                                <li class="bar-chart__row">
+                                    <span class="bar-chart__label">@item.CategoryName</span>
+                                    <span class="bar-chart__track">
+                                        <span class="bar-chart__bar" style="width:@share.ToString("0.#", CultureInfo.InvariantCulture)%"></span>
+                                    </span>
+                                    <span class="bar-chart__value">@item.ProductCount</span>
+                                </li>
+                            }
+                        </ul>
+                        <p class="bar-chart__legend">Nombre d’articles par catégorie.</p>
+                    }
+                </div>
+            </section>
+
+            <section class="card-panel" aria-labelledby="lowStockTitle">
+                <div class="card-panel__head">
+                    <h2 id="lowStockTitle">Alertes de stock</h2>
+                    <a class="table-action" asp-controller="Product" asp-action="Index">Tout voir</a>
+                </div>
+                <div class="card-panel__body">
+                    @if (Model.LowStockProducts.Count == 0)
+                    {
+                        <p class="muted">Aucun article sous le seuil d’alerte.</p>
+                    }
+                    else
+                    {
+                        <ul class="stock-alerts">
+                            @foreach (var product in Model.LowStockProducts)
+                            {
+                                <li>
+                                    <div>
+                                        <a class="stock-alerts__name" asp-controller="Product" asp-action="Details" asp-route-id="@product.ProductId">@product.Name</a>
+                                        <span class="stock-alerts__cat">@(product.Category?.CategoryName ?? "Sans catégorie")</span>
+                                    </div>
+                                    @if (product.IsOutOfStock)
+                                    {
+                                        <span class="stock-pill stock-pill--empty"><span aria-hidden="true"></span>Rupture</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="stock-pill stock-pill--low"><span aria-hidden="true"></span>@product.QteStock restants</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </section>
+        </div>
+
+        <div class="dashboard-columns">
+            <section class="card-panel" aria-labelledby="recentProductsTitle">
+                <div class="card-panel__head">
+                    <h2 id="recentProductsTitle">Derniers articles</h2>
+                </div>
+                <div class="card-panel__body">
+                    @if (Model.RecentProducts.Count == 0)
+                    {
+                        <p class="muted">Aucun article pour le moment.</p>
+                    }
+                    else
+                    {
+                        <ul class="compact-list">
+                            @foreach (var product in Model.RecentProducts)
+                            {
+                                <li>
+                                    <a asp-controller="Product" asp-action="Details" asp-route-id="@product.ProductId">@product.Name</a>
+                                    <span>@product.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy", culture)</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </section>
+
+            <section class="card-panel" aria-labelledby="recentOrdersTitle">
+                <div class="card-panel__head">
+                    <h2 id="recentOrdersTitle">Dernières commandes</h2>
+                </div>
+                <div class="card-panel__body">
+                    @if (Model.RecentOrders.Count == 0)
+                    {
+                        <p class="muted">Aucune commande enregistrée.</p>
+                    }
+                    else
+                    {
+                        <ul class="compact-list">
+                            @foreach (var order in Model.RecentOrders)
+                            {
+                                <li>
+                                    <a asp-controller="Panier" asp-action="Confirmation" asp-route-orderId="@order.Id">Commande n° @order.Id</a>
+                                    <span>@order.TotalAmount.ToString("N2", culture) TND</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+</section>

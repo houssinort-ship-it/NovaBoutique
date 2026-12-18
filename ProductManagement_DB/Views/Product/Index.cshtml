@@ -1,0 +1,257 @@
+@model ProductManagement_DB.ViewModels.ProductIndexViewModel
+@{
+    ViewData["Title"] = "Articles";
+    ViewData["CategoryId"] = (int?)Model.CategoryId;
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var activeCategory = Model.CategoryId is null
+        ? null
+        : Model.Categories.FirstOrDefault(c => c.CategoryId == Model.CategoryId);
+
+    var filters = Model.ToRouteValues();
+    Dictionary<string, string> RouteFor(int page)
+    {
+        var route = new Dictionary<string, string>();
+        foreach (var pair in filters)
+        {
+            if (!string.IsNullOrWhiteSpace(pair.Value))
+            {
+                route[pair.Key] = pair.Value!;
+            }
+        }
+
+        route["page"] = page.ToString();
+        return route;
+    }
+
+    var currentRoute = RouteFor(Model.PageActuelle);
+}
+
+<section class="catalog-page">
+    <div class="page-shell">
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">VOTRE INVENTAIRE</p>
+                <h1>Les articles<span class="heading-period">.</span></h1>
+                <p class="page-intro">Retrouvez en un coup d’œil vos produits, leurs stocks et leurs catégories.</p>
+            </div>
+            @if (canManage)
+            {
+                <a class="button button--primary" asp-action="Create">
+                    <span aria-hidden="true">＋</span> Ajouter un article
+                </a>
+            }
+        </div>
+
+        <div class="catalog-toolbar">
+            <p>
+                <strong>@Model.TotalProduits</strong>
+                @(Model.TotalProduits == 1 ? "article" : "articles")
+                @if (!string.IsNullOrWhiteSpace(Model.Search))
+                {
+                    <span> pour « @Model.Search »</span>
+                }
+                @if (activeCategory is not null)
+                {
+                    <span> dans « @activeCategory.CategoryName »</span>
+                }
+                <span class="catalog-toolbar__page">Page @Model.PageActuelle sur @Model.TotalPages</span>
+            </p>
+            <div class="catalog-toolbar__actions">
+                <form class="catalog-sort" method="get" asp-action="Index">
+                    <input type="hidden" name="categoryId" value="@Model.CategoryId" />
+                    <input type="hidden" name="search" value="@Model.Search" />
+                    <input type="hidden" name="minPrice" value="@Model.MinPrice" />
+                    <input type="hidden" name="maxPrice" value="@Model.MaxPrice" />
+                    <input type="hidden" name="availability" value="@Model.Availability" />
+                    <label for="sortSelect">Trier par</label>
+                    <select id="sortSelect" name="sort" class="catalog-sort__select" data-auto-submit>
+                        <option value="name" selected="@(Model.Sort == "name")">Nom (A → Z)</option>
+                        <option value="name_desc" selected="@(Model.Sort == "name_desc")">Nom (Z → A)</option>
+                        <option value="price" selected="@(Model.Sort == "price")">Prix croissant</option>
+                        <option value="price_desc" selected="@(Model.Sort == "price_desc")">Prix décroissant</option>
+                        <option value="stock" selected="@(Model.Sort == "stock")">Stock le plus faible</option>
+                        <option value="recent" selected="@(Model.Sort == "recent")">Plus récents</option>
+                    </select>
+                    <noscript><button type="submit" class="button button--secondary">Trier</button></noscript>
+                </form>
+                @if (canManage)
+                {
+                    <a class="table-action" asp-action="ExportCsv" title="Exporter la liste au format CSV">CSV</a>
+                    <a class="table-action" asp-action="ExportExcel" title="Exporter la liste au format Excel">Excel</a>
+                }
+            </div>
+        </div>
+
+        <details class="filter-panel" open="@(Model.HasActiveFilters ? "open" : null)">
+            <summary class="filter-panel__summary">
+                <span>Affiner la recherche</span>
+                @if (Model.HasActiveFilters)
+                {
+                    <b class="filter-panel__badge">filtres actifs</b>
+                }
+            </summary>
+            <form method="get" asp-action="Index" class="filter-panel__form">
+                <div class="filter-panel__field">
+                    <label for="filterSearch">Mot-clé</label>
+                    <input id="filterSearch" name="search" value="@Model.Search" type="search" class="form-control" placeholder="Nom de l’article ou catégorie" />
+                </div>
+                <div class="filter-panel__field">
+                    <label for="filterCategory">Catégorie</label>
+                    <select id="filterCategory" name="categoryId" class="form-select">
+                        <option value="">Toutes</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.CategoryId" selected="@(Model.CategoryId == category.CategoryId)">@category.CategoryName</option>
+                        }
+                    </select>
+                </div>
+                <div class="filter-panel__field">
+                    <label for="filterMin">Prix min.</label>
+                    <input id="filterMin" name="minPrice" value="@Model.MinPrice" type="number" step="0.01" min="0" class="form-control" placeholder="0" />
+                </div>
+                <div class="filter-panel__field">
+                    <label for="filterMax">Prix max.</label>
+                    <input id="filterMax" name="maxPrice" value="@Model.MaxPrice" type="number" step="0.01" min="0" class="form-control" placeholder="—" />
+                </div>
+                <div class="filter-panel__field">
+                    <label for="filterAvailability">Disponibilité</label>
+                    <select id="filterAvailability" name="availability" class="form-select">
+                        <option value="all" selected="@(Model.Availability == "all")">Toutes</option>
+                        <option value="available" selected="@(Model.Availability == "available")">En stock</option>
+                        <option value="low" selected="@(Model.Availability == "low")">Stock faible</option>
+                        <option value="out" selected="@(Model.Availability == "out")">Rupture</option>
+                    </select>
+                </div>
+                <input type="hidden" name="sort" value="@Model.Sort" />
+                <div class="filter-panel__actions">
+                    <button type="submit" class="button button--primary">Appliquer</button>
+                    <a class="button button--secondary" asp-action="Index">Réinitialiser</a>
+                </div>
+            </form>
+        </details>
+
+        @if (Model.Products.Count == 0)
+        {
+            <div class="empty-state">
+                <div class="empty-state__symbol" aria-hidden="true">N</div>
+                @if (Model.HasActiveFilters)
+                {
+                    <h2>Aucun article ne correspond à ces filtres.</h2>
+                    <p>Élargissez la recherche ou réinitialisez les filtres pour retrouver le catalogue complet.</p>
+                    <a class="button button--secondary" asp-action="Index">Réinitialiser les filtres</a>
+                }
+                else
+                {
+                    <h2>Le catalogue commence ici.</h2>
+                    <p>Ajoutez votre premier article pour suivre son prix et son stock.</p>
+                    @if (canManage)
+                    {
+                        <a class="button button--primary" asp-action="Create">Ajouter un article</a>
+                    }
+                }
+            </div>
+        }
+        else
+        {
+            <div class="product-grid">
+                @foreach (var product in Model.Products)
+                {
+                    <article class="product-card">
+                        <a class="product-card__image-link" asp-action="Details" asp-route-id="@product.ProductId" aria-label="Voir @product.Name">
+                            @if (!string.IsNullOrWhiteSpace(product.Image))
+                            {
+                                <img class="product-card__image" src="@Url.Content("~/images/" + product.Image)" alt="@product.Name" loading="lazy" data-image-fallback />
+                                <div class="image-placeholder is-hidden" role="img" aria-label="Image indisponible pour @product.Name"><span>Image indisponible</span><b>NØVA</b></div>
+                            }
+                            else
+                            {
+                                <div class="image-placeholder" role="img" aria-label="Aucune image pour @product.Name"><span>Image à ajouter</span><b>NØVA</b></div>
+                            }
+                        </a>
+                        <div class="product-card__body">
+                            <div class="product-card__topline">
+                                <span class="product-card__category">@(product.Category?.CategoryName ?? "Sans catégorie")</span>
+                                @if (product.IsOutOfStock)
+                                {
+                                    <span class="stock-pill stock-pill--empty"><span aria-hidden="true"></span>Rupture</span>
+                                }
+                                else if (product.IsLowStock)
+                                {
+                                    <span class="stock-pill stock-pill--low"><span aria-hidden="true"></span>@product.QteStock restants</span>
+                                }
+                                else
+                                {
+                                    <span class="stock-pill stock-pill--available"><span aria-hidden="true"></span>@product.QteStock en stock</span>
+                                }
+                            </div>
+                            <h2><a asp-action="Details" asp-route-id="@product.ProductId">@product.Name</a></h2>
+                            <div class="product-card__bottom">
+                                <p class="product-price">@product.Price.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-TN")) <span>TND</span></p>
+                                <div class="product-actions" aria-label="Actions pour @product.Name">
+                                    @if (product.IsAvailable)
+                                    {
+                                        <a class="product-actions__cart" asp-controller="Panier" asp-action="AddProduct" asp-route-id="@product.ProductId" aria-label="Ajouter @product.Name au panier" title="Ajouter au panier">
+                                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h2l2.2 9.3h8.1l1.9-6.5H6.1"></path><circle cx="8.4" cy="16.2" r="1.2"></circle><circle cx="14.6" cy="16.2" r="1.2"></circle></svg>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="product-actions__disabled" title="Article épuisé" aria-label="Article épuisé">—</span>
+                                    }
+                                    @if (canManage)
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@product.ProductId" aria-label="Modifier @product.Name" title="Modifier">
+                                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13.8 3.2 3 3-9.9 9.9-4 .9.9-4z"></path><path d="m11.7 5.3 3 3"></path></svg>
+                                        </a>
+                                        <a class="product-actions__delete" asp-action="Delete" asp-route-id="@product.ProductId" aria-label="Supprimer @product.Name" title="Supprimer">
+                                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M7 5.5V3.8h6v1.7m-7.8 0 .7 11h8.2l.7-11M8.2 8.5v5.5m3.6-5.5v5.5"></path></svg>
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="pagination" aria-label="Pagination des articles">
+                    @if (Model.HasPrevious)
+                    {
+                        <a class="pagination__step" asp-action="Index" asp-all-route-data="RouteFor(Model.PageActuelle - 1)" rel="prev">
+                            <span aria-hidden="true">←</span> Précédent
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="pagination__step is-disabled" aria-disabled="true"><span aria-hidden="true">←</span> Précédent</span>
+                    }
+
+                    <ul class="pagination__pages">
+                        @for (var i = 1; i <= Model.TotalPages; i++)
+                        {
+                            <li>
+                                <a class="pagination__page @(i == Model.PageActuelle ? "is-current" : "")"
+                                   asp-action="Index" asp-all-route-data="RouteFor(i)"
+                                   aria-current="@(i == Model.PageActuelle ? "page" : null)"
+                                   aria-label="Page @i">@i</a>
+                            </li>
+                        }
+                    </ul>
+
+                    @if (Model.HasNext)
+                    {
+                        <a class="pagination__step" asp-action="Index" asp-all-route-data="RouteFor(Model.PageActuelle + 1)" rel="next">
+                            Suivant <span aria-hidden="true">→</span>
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="pagination__step is-disabled" aria-disabled="true">Suivant <span aria-hidden="true">→</span></span>
+                    }
+                </nav>
+            }
+        }
+    </div>
+</section>

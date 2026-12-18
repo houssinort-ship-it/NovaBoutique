@@ -1,0 +1,160 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Accueil";
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var culture = CultureInfo.GetCultureInfo("fr-TN");
+    var nouveautes = (Model.FeaturedProducts.Count > 0 ? Model.FeaturedProducts : Model.RecentProducts).Take(4).ToList();
+}
+
+<section class="hero">
+    <div class="hero__inner">
+        <div class="hero__copy">
+            <p class="page-overline">ATELIER NØVA · MOBILIER &amp; OBJETS</p>
+            <h1>Des objets choisis<br />pour durer<span class="heading-period">.</span></h1>
+            <p class="hero__text">
+                Luminaires, mobilier et textiles dessinés avec sobriété, fabriqués en petites séries
+                et disponibles en stock dans notre atelier de Tunis.
+            </p>
+            <div class="hero__actions">
+                <a class="button button--primary" asp-controller="Product" asp-action="Index">
+                    Découvrir la collection <span aria-hidden="true">→</span>
+                </a>
+                <a class="button button--secondary" asp-controller="Category" asp-action="Index">Parcourir par catégorie</a>
+            </div>
+            <dl class="hero__figures">
+                <div>
+                    <dt>Références</dt>
+                    <dd>@Model.ProductCount</dd>
+                </div>
+                <div>
+                    <dt>Familles</dt>
+                    <dd>@Model.CategoryCount</dd>
+                </div>
+                <div>
+                    <dt>Unités en stock</dt>
+                    <dd>@Model.TotalStockQuantity</dd>
+                </div>
+            </dl>
+        </div>
+
+        <figure class="hero__media">
+            <img src="~/images/suspension-halo.jpg" alt="Suspension Halo noire, collection luminaires NØVA" width="1024" height="1024" />
+            <figcaption class="visually-hidden">Suspension Halo noire suspendue sur fond clair</figcaption>
+        </figure>
+    </div>
+</section>
+
+@if (Model.Breakdown.Count > 0)
+{
+    <section class="families" aria-labelledby="famillesTitre">
+        <div class="page-shell">
+            <div class="section-head">
+                <h2 id="famillesTitre">Nos familles</h2>
+                <a class="section-head__link" asp-controller="Category" asp-action="Index">Toutes les catégories <span aria-hidden="true">↗</span></a>
+            </div>
+            <ul class="families__grid">
+                @foreach (var famille in Model.Breakdown)
+                {
+                    <li>
+                        <a class="family-card" asp-controller="Product" asp-action="Index" asp-route-categoryId="@famille.CategoryId">
+                            <span class="family-card__index">@famille.ProductCount.ToString("D2")</span>
+                            <span class="family-card__name">@famille.CategoryName</span>
+                            <span class="family-card__meta">@famille.ProductCount @(famille.ProductCount == 1 ? "article" : "articles") · @famille.StockQuantity en stock</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+    </section>
+}
+
+@if (nouveautes.Count > 0)
+{
+    <section class="selection" aria-labelledby="selectionTitre">
+        <div class="page-shell">
+            <div class="section-head">
+                <h2 id="selectionTitre">Dernières arrivées</h2>
+                <a class="section-head__link" asp-controller="Product" asp-action="Index">Voir tout le catalogue <span aria-hidden="true">→</span></a>
+            </div>
+
+            <div class="product-grid product-grid--four">
+                @foreach (var product in nouveautes)
+                {
+                    <article class="product-card">
+                        <a class="product-card__image-link" asp-controller="Product" asp-action="Details" asp-route-id="@product.ProductId" aria-label="Voir @product.Name">
+                            @if (!string.IsNullOrWhiteSpace(product.Image))
+                            {
+                                <img class="product-card__image" src="@Url.Content("~/images/" + product.Image)" alt="@product.Name" width="1024" height="1024" loading="lazy" data-image-fallback />
+                                <div class="image-placeholder is-hidden" role="img" aria-label="Image indisponible pour @product.Name"><span>Image indisponible</span><b>NØVA</b></div>
+                            }
+                            else
+                            {
+                                <div class="image-placeholder" role="img" aria-label="Aucune image pour @product.Name"><span>Photo à venir</span><b>NØVA</b></div>
+                            }
+                            <span class="product-card__open" aria-hidden="true">Voir l’article</span>
+                        </a>
+                        <div class="product-card__body">
+                            <div class="product-card__topline">
+                                <span class="product-card__category">@(product.Category?.CategoryName ?? "Sans catégorie")</span>
+                                @if (product.IsOutOfStock)
+                                {
+                                    <span class="stock-pill stock-pill--empty"><span aria-hidden="true"></span>Rupture</span>
+                                }
+                                else if (product.IsLowStock)
+                                {
+                                    <span class="stock-pill stock-pill--low"><span aria-hidden="true"></span>@product.QteStock restants</span>
+                                }
+                                else
+                                {
+                                    <span class="stock-pill stock-pill--available"><span aria-hidden="true"></span>En stock</span>
+                                }
+                            </div>
+                            <h3><a asp-controller="Product" asp-action="Details" asp-route-id="@product.ProductId">@product.Name</a></h3>
+                            <div class="product-card__bottom">
+                                <p class="product-price">@product.Price.ToString("N2", culture) <span>TND</span></p>
+                                @if (product.IsAvailable)
+                                {
+                                    <a class="product-card__cart" asp-controller="Panier" asp-action="AddProduct" asp-route-id="@product.ProductId"
+                                       aria-label="Ajouter @product.Name au panier">Ajouter <span aria-hidden="true">＋</span></a>
+                                }
+                                else
+                                {
+                                    <span class="product-card__cart is-disabled">Épuisé</span>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<section class="atelier">
+    <div class="page-shell atelier__inner">
+        <div class="atelier__copy">
+            <p class="page-overline">L’ATELIER</p>
+            <h2>Un stock à jour, des délais tenus<span class="heading-period">.</span></h2>
+            <p>
+                Chaque référence est suivie en quantité réelle. Les pièces en rupture sont retirées
+                automatiquement de la vente, et les articles sous le seuil d’alerte sont signalés
+                à l’équipe pour réapprovisionnement.
+            </p>
+            <ul class="atelier__list">
+                <li><strong>@Model.OutOfStockCount</strong> référence(s) en rupture actuellement</li>
+                <li><strong>@Model.LowStockCount</strong> référence(s) sous le seuil d’alerte</li>
+                <li><strong>@Model.TotalStockValue.ToString("N0", culture) TND</strong> de valeur immobilisée</li>
+            </ul>
+            @if (canManage)
+            {
+                <a class="button button--secondary" asp-controller="Home" asp-action="Dashboard">Ouvrir le tableau de bord</a>
+            }
+        </div>
+        <div class="atelier__panel" aria-hidden="true">
+            <span class="atelier__mark">N</span>
+            <p class="atelier__panel-label">GESTION DU STOCK</p>
+            <p class="atelier__panel-value">@Model.TotalStockQuantity unités</p>
+            <p class="atelier__panel-foot">Mise à jour en temps réel</p>
+        </div>
+    </div>
+</section>
