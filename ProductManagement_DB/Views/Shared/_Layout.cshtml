@@ -38,6 +38,15 @@
                 <span>NØVA</span>
             </a>
 
+            <a class="nova-cart nova-cart--compact @(isCartArea ? "is-active" : "")" asp-controller="Panier" asp-action="Index"
+               aria-label="Mon panier : @cartCount article(s)">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h2l2.2 9.3h8.1l1.9-6.5H6.1"></path><circle cx="8.4" cy="16.2" r="1.2"></circle><circle cx="14.6" cy="16.2" r="1.2"></circle></svg>
+                @if (cartCount > 0)
+                {
+                    <b class="nova-cart__count" aria-hidden="true">@cartCount</b>
+                }
+            </a>
+
             <button class="nova-menu-toggle" type="button" data-menu-toggle
                     aria-controls="novaNavigation" aria-expanded="false" aria-label="Ouvrir le menu">
                 <span></span><span></span>

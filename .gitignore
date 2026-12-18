@@ -4,3 +4,4 @@ obj/
 *.user
 .run.log
 *.bak
+.freepi/

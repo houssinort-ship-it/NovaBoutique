@@ -666,3 +666,10 @@ h1, h2, p { overflow-wrap: anywhere; }
 .button.is-disabled { color: #9a9c94; border-color: #e2e0d9; cursor: not-allowed; }
 .product-card__cart.is-disabled { color: #9a9c94; border-style: dashed; cursor: not-allowed; }
 .nova-footer__inner > * { align-self: start; }
+
+/* Panier toujours accessible sur mobile, à côté du bouton de menu */
+.nova-cart--compact { display: none; }
+@media (max-width: 680px) {
+  .nova-cart--compact { display: inline-flex; height: 42px; margin-left: auto; margin-right: 10px; }
+  .nova-navigation .nova-cart { display: none; }
+}

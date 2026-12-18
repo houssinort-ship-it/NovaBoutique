@@ -131,18 +131,18 @@ public static class DbSeeder
         var accessoires = categories[3].CategoryId;
 
         context.Products.AddRange(
-            new Product { Name = "Lampe de table Alba", Price = 129.00f, QteStock = 14, StockAlertThreshold = 5, CategoryId = eclairage },
+            new Product { Name = "Lampe de table Alba", Price = 129.00f, QteStock = 14, StockAlertThreshold = 5, CategoryId = eclairage, Image = "lampe-alba.jpg" },
             new Product { Name = "Suspension Halo noire", Price = 219.50f, QteStock = 3, StockAlertThreshold = 5, CategoryId = eclairage, Image = "suspension-halo.jpg" },
-            new Product { Name = "Applique murale Ligne", Price = 89.90f, QteStock = 0, StockAlertThreshold = 4, CategoryId = eclairage },
-            new Product { Name = "Chaise bistrot Copenhague", Price = 189.00f, QteStock = 22, StockAlertThreshold = 6, CategoryId = mobilier },
-            new Product { Name = "Table basse Noyer", Price = 549.00f, QteStock = 2, StockAlertThreshold = 3, CategoryId = mobilier },
-            new Product { Name = "Étagère verticale Orme", Price = 329.00f, QteStock = 7, StockAlertThreshold = 3, CategoryId = mobilier },
-            new Product { Name = "Plaid laine Écume", Price = 79.00f, QteStock = 31, StockAlertThreshold = 10, CategoryId = textile },
-            new Product { Name = "Coussin lin Sable", Price = 39.50f, QteStock = 48, StockAlertThreshold = 12, CategoryId = textile },
-            new Product { Name = "Nappe coton Brut", Price = 59.00f, QteStock = 5, StockAlertThreshold = 8, CategoryId = textile },
-            new Product { Name = "Vase grès Minéral", Price = 64.00f, QteStock = 12, StockAlertThreshold = 4, CategoryId = accessoires },
-            new Product { Name = "Miroir rond Atelier", Price = 149.00f, QteStock = 9, StockAlertThreshold = 3, CategoryId = accessoires },
-            new Product { Name = "Bougie parfumée Figuier", Price = 29.90f, QteStock = 0, StockAlertThreshold = 6, CategoryId = accessoires });
+            new Product { Name = "Applique murale Ligne", Price = 89.90f, QteStock = 0, StockAlertThreshold = 4, CategoryId = eclairage, Image = "applique-ligne.jpg" },
+            new Product { Name = "Chaise bistrot Copenhague", Price = 189.00f, QteStock = 22, StockAlertThreshold = 6, CategoryId = mobilier, Image = "chaise-copenhague.jpg" },
+            new Product { Name = "Table basse Noyer", Price = 549.00f, QteStock = 2, StockAlertThreshold = 3, CategoryId = mobilier, Image = "noyer-coffee-table.jpg" },
+            new Product { Name = "Étagère verticale Orme", Price = 329.00f, QteStock = 7, StockAlertThreshold = 3, CategoryId = mobilier, Image = "orme-shelf.jpg" },
+            new Product { Name = "Plaid laine Écume", Price = 79.00f, QteStock = 31, StockAlertThreshold = 10, CategoryId = textile, Image = "ecume-throw.jpg" },
+            new Product { Name = "Coussin lin Sable", Price = 39.50f, QteStock = 48, StockAlertThreshold = 12, CategoryId = textile, Image = "sable-cushion.jpg" },
+            new Product { Name = "Nappe coton Brut", Price = 59.00f, QteStock = 5, StockAlertThreshold = 8, CategoryId = textile, Image = "brut-tablecloth.jpg" },
+            new Product { Name = "Vase grès Minéral", Price = 64.00f, QteStock = 12, StockAlertThreshold = 4, CategoryId = accessoires, Image = "mineral-vase.jpg" },
+            new Product { Name = "Miroir rond Atelier", Price = 149.00f, QteStock = 9, StockAlertThreshold = 3, CategoryId = accessoires, Image = "atelier-mirror.jpg" },
+            new Product { Name = "Bougie parfumée Figuier", Price = 29.90f, QteStock = 0, StockAlertThreshold = 6, CategoryId = accessoires, Image = "figuier-candle.jpg" });
 
         await context.SaveChangesAsync();
         logger.LogInformation("Catalogue de démonstration créé (4 catégories, 12 articles).");
