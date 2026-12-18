@@ -44,7 +44,7 @@ button { color: inherit; }
 .nova-links a.is-active::after, .nova-links a:hover::after { transform: scaleX(1); }
 .nova-search { width: min(260px, 25vw); height: 42px; display: flex; align-items: center; border: 1px solid #d4d5ce; background: var(--surface); }
 .nova-search input { width: 100%; height: 100%; min-width: 0; padding: 0 12px; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13px; }
-.nova-search input::placeholder { color: #74776f; opacity: 1; }
+.nova-search input::placeholder { color: #62655d; opacity: 1; }
 .nova-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px #d9e0ff; }
 .nova-search button { width: 42px; height: 40px; display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; }
 .nova-search svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
