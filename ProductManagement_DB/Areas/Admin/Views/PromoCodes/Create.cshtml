@@ -1,0 +1,27 @@
+@model PromoCode
+@{
+    ViewData["Title"] = "Nouveau code promo";
+}
+
+<section class="category-page admin-page">
+    <div class="page-shell page-shell--narrow">
+        <partial name="_AdminNav" />
+        <div class="form-heading">
+            <p class="page-overline">BACK-OFFICE</p>
+            <h1>Nouveau code promo<span class="heading-period">.</span></h1>
+        </div>
+
+        <form asp-action="Create" method="post" class="nova-form">
+            @Html.AntiForgeryToken()
+            <partial name="_PromoFields" model="Model" />
+            <div class="form-actions">
+                <button type="submit" class="button button--primary">Créer le code</button>
+                <a class="button button--secondary" asp-action="Index">Annuler</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

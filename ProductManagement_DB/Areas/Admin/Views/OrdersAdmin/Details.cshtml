@@ -1,0 +1,73 @@
+@model Order
+@{
+    ViewData["Title"] = "Commande " + (Model.OrderNumber ?? Model.Id.ToString());
+    var culture = CultureInfo.GetCultureInfo("fr-TN");
+    var statuses = ViewData["Statuses"] as OrderStatus[] ?? Array.Empty<OrderStatus>();
+    var reference = Model.OrderNumber ?? "NOVA-" + Model.Id.ToString("D6");
+}
+
+<section class="category-page admin-page">
+    <div class="page-shell">
+        <partial name="_AdminNav" />
+
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">COMMANDE @reference</p>
+                <h1>Détail de la commande<span class="heading-period">.</span></h1>
+            </div>
+            <div class="admin-actions">
+                <a class="button button--secondary" asp-action="Invoice" asp-route-id="@Model.Id">Facture PDF</a>
+                <a class="button button--secondary" asp-action="Index">Retour</a>
+            </div>
+        </div>
+
+        <div class="order-detail">
+            <div class="order-detail__main">
+                <ul class="checkout-lines">
+                    @foreach (var item in Model.Items)
+                    {
+                        <li>
+                            <span class="checkout-lines__name">@item.ProductName</span>
+                            <span class="checkout-lines__qty">@item.Quantity × @item.Price.ToString("N3", culture) TND</span>
+                            <strong>@item.LineTotal.ToString("N3", culture) TND</strong>
+                        </li>
+                    }
+                </ul>
+                <div class="order-totals">
+                    <div><span>Sous-total</span><span>@Model.Subtotal.ToString("N3", culture) TND</span></div>
+                    <div><span>Livraison</span><span>@(Model.ShippingFee <= 0 ? "Offerte" : Model.ShippingFee.ToString("N3", culture) + " TND")</span></div>
+                    @if (Model.DiscountAmount > 0)
+                    {
+                        <div class="order-totals__discount"><span>Remise @(Model.PromoCode is null ? "" : "(" + Model.PromoCode + ")")</span><span>− @Model.DiscountAmount.ToString("N3", culture) TND</span></div>
+                    }
+                    <div class="order-totals__grand"><span>Total</span><strong>@Model.TotalAmount.ToString("N3", culture) TND</strong></div>
+                </div>
+            </div>
+
+            <aside class="order-detail__aside">
+                <h2 class="order-recap__title">Client</h2>
+                <dl class="order-recap">
+                    <div><dt>Nom</dt><dd>@Model.CustomerName</dd></div>
+                    <div><dt>Téléphone</dt><dd>@(string.IsNullOrWhiteSpace(Model.Phone) ? "—" : Model.Phone)</dd></div>
+                    <div><dt>E-mail</dt><dd>@Model.Email</dd></div>
+                    <div><dt>Livraison</dt><dd>@Model.Address<br />@Model.City — @Model.Governorate</dd></div>
+                    <div><dt>Paiement</dt><dd>@(Model.PaymentMethod == "CashOnDelivery" ? "À la livraison" : Model.PaymentMethod == "CardDemo" ? "Carte (démo)" : Model.PaymentMethod)</dd></div>
+                </dl>
+
+                <form method="post" asp-action="ChangeStatus" asp-route-id="@Model.Id" class="nova-form">
+                    @Html.AntiForgeryToken()
+                    <div class="form-field">
+                        <label for="status">Changer le statut</label>
+                        <select id="status" name="status" class="form-select">
+                            @foreach (var status in statuses)
+                            {
+                                <option value="@status" selected="@(Model.Status == status)">@status.Label()</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="button button--primary">Mettre à jour</button>
+                </form>
+            </aside>
+        </div>
+    </div>
+</section>

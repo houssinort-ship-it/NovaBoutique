@@ -71,7 +71,7 @@
                     }
                     @if (canManage)
                     {
-                        <a class="@(isDashboardArea ? "is-active" : "")" asp-controller="Home" asp-action="Dashboard" aria-current="@(isDashboardArea ? "page" : null)">Tableau de bord</a>
+                        <a class="@(isDashboardArea ? "is-active" : "")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index" aria-current="@(isDashboardArea ? "page" : null)">Tableau de bord</a>
                     }
                     @if (isAdmin)
                     {
@@ -130,7 +130,7 @@
                                 <a asp-controller="Account" asp-action="Profile">Mon profil</a>
                                 @if (canManage)
                                 {
-                                    <a asp-controller="Home" asp-action="Dashboard">Tableau de bord</a>
+                                    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Tableau de bord</a>
                                 }
                                 <span class="nova-dropdown__divider" aria-hidden="true"></span>
                                 <form asp-controller="Account" asp-action="Logout" method="post">
@@ -182,7 +182,7 @@
                     <a asp-controller="Account" asp-action="Orders">Mes commandes</a>
                     @if (canManage)
                     {
-                        <a asp-controller="Home" asp-action="Dashboard">Tableau de bord</a>
+                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Tableau de bord</a>
                     }
                     @if (isAdmin)
                     {

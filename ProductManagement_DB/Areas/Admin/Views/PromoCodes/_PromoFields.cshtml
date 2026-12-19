@@ -1,0 +1,53 @@
+@model PromoCode
+<div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+<div class="form-field">
+    <label asp-for="Code">Code</label>
+    <input asp-for="Code" class="form-control" placeholder="NOVA10" />
+    <span asp-validation-for="Code" class="field-error"></span>
+</div>
+
+<div class="form-grid-2">
+    <div class="form-field">
+        <label asp-for="Type">Type de remise</label>
+        <select asp-for="Type" asp-items="Html.GetEnumSelectList<PromoType>()" class="form-select"></select>
+    </div>
+    <div class="form-field">
+        <label asp-for="Value">Valeur (10 = 10 % ou 20 = 20 TND)</label>
+        <input asp-for="Value" type="number" step="0.01" class="form-control" />
+        <span asp-validation-for="Value" class="field-error"></span>
+    </div>
+</div>
+
+<div class="form-grid-2">
+    <div class="form-field">
+        <label asp-for="MinOrderAmount">Commande minimum (TND)</label>
+        <input asp-for="MinOrderAmount" type="number" step="0.01" class="form-control" />
+    </div>
+    <div class="form-field">
+        <label asp-for="IsActive">Actif</label>
+        <input asp-for="IsActive" type="checkbox" />
+    </div>
+</div>
+
+<div class="form-grid-2">
+    <div class="form-field">
+        <label asp-for="StartsAt">Début</label>
+        <input asp-for="StartsAt" type="date" class="form-control" />
+    </div>
+    <div class="form-field">
+        <label asp-for="EndsAt">Fin</label>
+        <input asp-for="EndsAt" type="date" class="form-control" />
+    </div>
+</div>
+
+<div class="form-grid-2">
+    <div class="form-field">
+        <label asp-for="UsageLimit">Limite d'utilisation (vide = illimité)</label>
+        <input asp-for="UsageLimit" type="number" class="form-control" />
+    </div>
+    <div class="form-field">
+        <label asp-for="PerUserLimit">Limite par client (vide = illimité)</label>
+        <input asp-for="PerUserLimit" type="number" class="form-control" />
+    </div>
+</div>

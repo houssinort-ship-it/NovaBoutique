@@ -1,0 +1,68 @@
+@model IReadOnlyList<PromoCode>
+@{
+    ViewData["Title"] = "Codes promo";
+    var culture = CultureInfo.GetCultureInfo("fr-FR");
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<section class="category-page admin-page">
+    <div class="page-shell">
+        <partial name="_AdminNav" />
+
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">BACK-OFFICE</p>
+                <h1>Codes promo<span class="heading-period">.</span></h1>
+                <p class="page-intro">@Model.Count code(s) promotionnel(s).</p>
+            </div>
+            <a class="button button--primary" asp-action="Create">Nouveau code</a>
+        </div>
+
+        <div class="cart-table-wrap">
+            <table class="cart-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Code</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Valeur</th>
+                        <th scope="col">Minimum</th>
+                        <th scope="col">Limites</th>
+                        <th scope="col">Validité</th>
+                        <th scope="col">État</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var promo in Model)
+                    {
+                        <tr>
+                            <td><strong>@promo.Code</strong></td>
+                            <td>@(promo.Type == PromoType.Percentage ? "Pourcentage" : "Montant fixe")</td>
+                            <td>@(promo.Type == PromoType.Percentage ? promo.Value.ToString("0.##", culture) + " %" : promo.Value.ToString("0.##", culture) + " TND")</td>
+                            <td>@promo.MinOrderAmount.ToString("0.##", culture) TND</td>
+                            <td>
+                                @(promo.UsageLimit?.ToString() ?? "∞") / client : @(promo.PerUserLimit?.ToString() ?? "∞")
+                            </td>
+                            <td>@(promo.StartsAt?.ToLocalTime().ToString("dd/MM/yy", culture) ?? "—") → @(promo.EndsAt?.ToLocalTime().ToString("dd/MM/yy", culture) ?? "—")</td>
+                            <td><span class="status-badge @(promo.IsActive ? "is-delivered" : "is-cancelled")">@(promo.IsActive ? "Actif" : "Inactif")</span></td>
+                            <td class="cart-table__actions">
+                                <a class="table-action" asp-action="Edit" asp-route-id="@promo.Id">Modifier</a>
+                                <form method="post" asp-action="Toggle" asp-route-id="@promo.Id" style="display:inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="link-button">@(promo.IsActive ? "Désactiver" : "Activer")</button>
+                                </form>
+                                @if (isAdmin)
+                                {
+                                    <form method="post" asp-action="Delete" asp-route-id="@promo.Id" style="display:inline" data-confirm="Supprimer ce code promo ?">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="link-button link-button--danger">Supprimer</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

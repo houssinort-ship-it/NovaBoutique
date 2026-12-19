@@ -21,6 +21,18 @@ public interface IPromoService
     /// minimum d'achat, limite globale et limite par client. Un code vide renvoie <see cref="PromoApplication.None"/>.
     /// </summary>
     Task<PromoApplication> ValidateAsync(string? code, float subtotal, string? userId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<PromoCode>> ListAsync(CancellationToken cancellationToken);
+
+    Task<PromoCode?> GetAsync(int id, CancellationToken cancellationToken);
+
+    Task<PromoCode?> CreateAsync(PromoCode model, CancellationToken cancellationToken);
+
+    Task<bool> UpdateAsync(PromoCode model, CancellationToken cancellationToken);
+
+    Task<bool> DeleteAsync(int id, CancellationToken cancellationToken);
+
+    Task<bool> ToggleAsync(int id, CancellationToken cancellationToken);
 }
 
 public sealed class PromoService : IPromoService
@@ -106,5 +118,82 @@ public sealed class PromoService : IPromoService
         discount = MathF.Round(Math.Clamp(discount, 0f, subtotal), 2);
 
         return PromoApplication.Applied(promo.Code, discount);
+    }
+
+    public async Task<IReadOnlyList<PromoCode>> ListAsync(CancellationToken cancellationToken) =>
+        await context.PromoCodes
+            .AsNoTracking()
+            .OrderByDescending(p => p.IsActive)
+            .ThenBy(p => p.Code)
+            .ToListAsync(cancellationToken);
+
+    public Task<PromoCode?> GetAsync(int id, CancellationToken cancellationToken) =>
+        context.PromoCodes.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+
+    public async Task<PromoCode?> CreateAsync(PromoCode model, CancellationToken cancellationToken)
+    {
+        var code = model.Code.Trim().ToUpperInvariant();
+        if (await context.PromoCodes.AnyAsync(p => p.Code == code, cancellationToken))
+        {
+            return null;
+        }
+
+        model.Code = code;
+        context.PromoCodes.Add(model);
+        await context.SaveChangesAsync(cancellationToken);
+        return model;
+    }
+
+    public async Task<bool> UpdateAsync(PromoCode model, CancellationToken cancellationToken)
+    {
+        var entity = await context.PromoCodes.FirstOrDefaultAsync(p => p.Id == model.Id, cancellationToken);
+        if (entity is null)
+        {
+            return false;
+        }
+
+        var code = model.Code.Trim().ToUpperInvariant();
+        if (await context.PromoCodes.AnyAsync(p => p.Code == code && p.Id != model.Id, cancellationToken))
+        {
+            return false;
+        }
+
+        entity.Code = code;
+        entity.Type = model.Type;
+        entity.Value = model.Value;
+        entity.MinOrderAmount = model.MinOrderAmount;
+        entity.StartsAt = model.StartsAt;
+        entity.EndsAt = model.EndsAt;
+        entity.UsageLimit = model.UsageLimit;
+        entity.PerUserLimit = model.PerUserLimit;
+        entity.IsActive = model.IsActive;
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        var entity = await context.PromoCodes.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+        if (entity is null)
+        {
+            return false;
+        }
+
+        context.PromoCodes.Remove(entity);
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> ToggleAsync(int id, CancellationToken cancellationToken)
+    {
+        var entity = await context.PromoCodes.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+        if (entity is null)
+        {
+            return false;
+        }
+
+        entity.IsActive = !entity.IsActive;
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
     }
 }

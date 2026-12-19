@@ -46,4 +46,53 @@
         </form>
     </div>
 </section>
+
+<section class="form-page">
+    <div class="page-shell page-shell--narrow">
+        <h2 class="order-recap__title">Galerie — vues supplémentaires</h2>
+        @{
+            var gallery = ViewData["Gallery"] as IReadOnlyList<ProductManagement_DB.Models.ProductImage> ?? Array.Empty<ProductManagement_DB.Models.ProductImage>();
+        }
+        @if (gallery.Count == 0)
+        {
+            <p class="filters__help">Aucune vue supplémentaire. La photo principale est gérée par le formulaire ci-dessus.</p>
+        }
+        else
+        {
+            <ul class="gallery-admin">
+                @foreach (var img in gallery)
+                {
+                    <li>
+                        <img src="@Url.Content("~/images/" + img.FileName)" alt="@(img.AltText ?? Model.Name)" width="120" height="120" />
+                        <div class="gallery-admin__actions">
+                            <form method="post" asp-action="MoveImage" asp-route-imageId="@img.ProductImageId">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="direction" value="up" />
+                                <button type="submit" class="link-button" aria-label="Monter">↑</button>
+                            </form>
+                            <form method="post" asp-action="MoveImage" asp-route-imageId="@img.ProductImageId">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="direction" value="down" />
+                                <button type="submit" class="link-button" aria-label="Descendre">↓</button>
+                            </form>
+                            <form method="post" asp-action="DeleteImage" asp-route-imageId="@img.ProductImageId" data-confirm="Supprimer cette vue ?">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="link-button link-button--danger">Supprimer</button>
+                            </form>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+
+        <form asp-action="AddImages" asp-route-id="@Model.ProductId" method="post" enctype="multipart/form-data" class="nova-form">
+            @Html.AntiForgeryToken()
+            <div class="form-field">
+                <label for="galleryFiles">Ajouter des vues (JPG / PNG / WEBP, 2 Mo max chacune)</label>
+                <input id="galleryFiles" type="file" name="files" multiple accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+            </div>
+            <button type="submit" class="button button--primary">Téléverser les vues</button>
+        </form>
+    </div>
+</section>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

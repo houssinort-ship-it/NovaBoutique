@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using ProductManagement_DB.Models;
 using ProductManagement_DB.Models.Repositories;
 using ProductManagement_DB.Services;
@@ -23,6 +24,7 @@ public class ProductController : NovaControllerBase
     private readonly IProductQueryService queryService;
     private readonly IImageStorageService imageStorage;
     private readonly IProductExportService exportService;
+    private readonly AppDbContext context;
     private readonly ILogger<ProductController> logger;
 
     public ProductController(
@@ -32,6 +34,7 @@ public class ProductController : NovaControllerBase
         IProductQueryService queryService,
         IImageStorageService imageStorage,
         IProductExportService exportService,
+        AppDbContext context,
         ILogger<ProductController> logger)
         : base(categRepository)
     {
@@ -40,6 +43,7 @@ public class ProductController : NovaControllerBase
         this.queryService = queryService;
         this.imageStorage = imageStorage;
         this.exportService = exportService;
+        this.context = context;
         this.logger = logger;
     }
 
@@ -187,6 +191,12 @@ public class ProductController : NovaControllerBase
             ExistingImagePath = product.Image
         };
 
+        ViewData["Gallery"] = await context.ProductImages
+            .AsNoTracking()
+            .Where(i => i.ProductId == id)
+            .OrderBy(i => i.Position)
+            .ToListAsync(cancellationToken);
+
         return View(model);
     }
 
@@ -324,5 +334,112 @@ public class ProductController : NovaControllerBase
     {
         var categories = await Categories.GetAllAsync(cancellationToken);
         ViewData["CategoryId"] = new SelectList(categories, "CategoryId", "CategoryName", selectedId);
+    }
+
+    // ------------------------------------------------ Galerie multi-images
+
+    [Authorize(Roles = "Admin,Manager")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddImages(int id, List<IFormFile> files, CancellationToken cancellationToken)
+    {
+        var product = await ProductRepository.GetByIdAsync(id, cancellationToken);
+        if (product is null)
+        {
+            return NotFound();
+        }
+
+        var existing = await context.ProductImages.Where(i => i.ProductId == id).ToListAsync(cancellationToken);
+        var nextPosition = existing.Count == 0 ? 0 : existing.Max(i => i.Position) + 1;
+        var added = 0;
+
+        foreach (var file in files ?? new List<IFormFile>())
+        {
+            var result = await imageStorage.SaveAsync(file, cancellationToken);
+            if (!result.Success)
+            {
+                TempData["ErrorMessage"] = result.Error;
+                continue;
+            }
+
+            context.ProductImages.Add(new ProductImage
+            {
+                ProductId = id,
+                FileName = result.FileName!,
+                Position = nextPosition++,
+                AltText = product.Name
+            });
+            added++;
+        }
+
+        if (added > 0)
+        {
+            product.UpdatedAt = DateTime.UtcNow;
+            await context.SaveChangesAsync(cancellationToken);
+            TempData["SuccessMessage"] = $"{added} vue(s) ajoutée(s) à la galerie.";
+        }
+
+        return RedirectToAction(nameof(Edit), new { id });
+    }
+
+    [Authorize(Roles = "Admin,Manager")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteImage(int imageId, CancellationToken cancellationToken)
+    {
+        var image = await context.ProductImages.FirstOrDefaultAsync(i => i.ProductImageId == imageId, cancellationToken);
+        if (image is null)
+        {
+            return RedirectToAction(nameof(Index));
+        }
+
+        var productId = image.ProductId;
+        context.ProductImages.Remove(image);
+        var siblings = await context.ProductImages
+            .Where(i => i.ProductId == productId && i.ProductImageId != imageId)
+            .OrderBy(i => i.Position)
+            .ToListAsync(cancellationToken);
+        for (var i = 0; i < siblings.Count; i++)
+        {
+            siblings[i].Position = i;
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        imageStorage.Delete(image.FileName);
+        TempData["SuccessMessage"] = "Vue supprimée de la galerie.";
+        return RedirectToAction(nameof(Edit), new { id = productId });
+    }
+
+    [Authorize(Roles = "Admin,Manager")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MoveImage(int imageId, string direction, CancellationToken cancellationToken)
+    {
+        var image = await context.ProductImages.FirstOrDefaultAsync(i => i.ProductImageId == imageId, cancellationToken);
+        if (image is null)
+        {
+            return NotFound();
+        }
+
+        var siblings = await context.ProductImages
+            .Where(i => i.ProductId == image.ProductId)
+            .OrderBy(i => i.Position)
+            .ToListAsync(cancellationToken);
+
+        var index = siblings.FindIndex(i => i.ProductImageId == imageId);
+        var swap = string.Equals(direction, "up", StringComparison.OrdinalIgnoreCase) ? index - 1 : index + 1;
+
+        if (index >= 0 && swap >= 0 && swap < siblings.Count)
+        {
+            (siblings[index], siblings[swap]) = (siblings[swap], siblings[index]);
+            for (var i = 0; i < siblings.Count; i++)
+            {
+                siblings[i].Position = i;
+            }
+
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        return RedirectToAction(nameof(Edit), new { id = image.ProductId });
     }
 }

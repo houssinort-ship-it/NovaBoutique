@@ -1,0 +1,43 @@
+@model IReadOnlyList<CustomerRow>
+@{
+    ViewData["Title"] = "Clients";
+    var culture = CultureInfo.GetCultureInfo("fr-TN");
+}
+
+<section class="category-page admin-page">
+    <div class="page-shell">
+        <partial name="_AdminNav" />
+
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">BACK-OFFICE</p>
+                <h1>Clients<span class="heading-period">.</span></h1>
+                <p class="page-intro">@Model.Count compte(s) — triés par montant dépensé.</p>
+            </div>
+        </div>
+
+        <div class="cart-table-wrap">
+            <table class="cart-table">
+                <thead>
+                    <tr>
+                        <th scope="col">E-mail</th>
+                        <th scope="col">Commandes</th>
+                        <th scope="col">Total dépensé</th>
+                        <th scope="col">Dernière commande</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model)
+                    {
+                        <tr>
+                            <td>@row.Email</td>
+                            <td>@row.OrderCount</td>
+                            <td>@row.TotalSpent.ToString("N3", culture) TND</td>
+                            <td>@(row.LastOrder?.ToLocalTime().ToString("dd/MM/yyyy", culture) ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

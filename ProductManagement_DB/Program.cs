@@ -10,6 +10,9 @@ using ProductManagement_DB.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// QuestPDF (factures PDF) — licence communautaire.
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
 // --- Culture : prix et dates au format français ------------------------------------------
 var culture = CultureInfo.GetCultureInfo("fr-FR");
 CultureInfo.DefaultThreadCurrentCulture = culture;
@@ -75,6 +78,10 @@ builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IStockNotificationService, StockNotificationService>();
 builder.Services.AddScoped<INewsletterService, NewsletterService>();
+builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+builder.Services.AddScoped<IInvoiceService, InvoiceService>();
+builder.Services.AddScoped<IOrderExportService, OrderExportService>();
 builder.Services.AddScoped<IEmailSender, ConsoleEmailSender>();
 builder.Services.AddScoped<CartHydrationFilter>();
 
@@ -131,6 +138,13 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+// Back-office sous /backoffice pour ne pas entrer en conflit avec les contrôleurs
+// d'administration historiques montés sur /Admin/...
+app.MapAreaControllerRoute(
+    name: "adminArea",
+    areaName: "Admin",
+    pattern: "backoffice/{controller=Dashboard}/{action=Index}/{id?}");
 
 app.MapControllerRoute(
     name: "default",

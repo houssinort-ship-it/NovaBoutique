@@ -1,0 +1,168 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Tableau de bord";
+    var culture = CultureInfo.GetCultureInfo("fr-TN");
+    var dayLabels = System.Text.Json.JsonSerializer.Serialize(Model.SalesPerDay.Select(p => p.Label));
+    var dayValues = System.Text.Json.JsonSerializer.Serialize(Model.SalesPerDay.Select(p => (double)p.Value));
+    var catLabels = System.Text.Json.JsonSerializer.Serialize(Model.SalesPerCategory.Select(p => p.Label));
+    var catValues = System.Text.Json.JsonSerializer.Serialize(Model.SalesPerCategory.Select(p => (double)p.Value));
+}
+
+<section class="category-page admin-page">
+    <div class="page-shell">
+        <partial name="_AdminNav" />
+
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">BACK-OFFICE</p>
+                <h1>Tableau de bord<span class="heading-period">.</span></h1>
+                <p class="page-intro">Vue d'ensemble des ventes et du stock.</p>
+            </div>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi">
+                <span>Commandes aujourd'hui</span>
+                <strong>@Model.OrderCountToday</strong>
+                <small>@Model.OrderCount au total</small>
+            </div>
+            @if (Model.ShowRevenue)
+            {
+                <div class="kpi">
+                    <span>CA aujourd'hui</span>
+                    <strong>@Model.RevenueToday.ToString("N0", culture)</strong>
+                    <small>TND</small>
+                </div>
+                <div class="kpi">
+                    <span>CA 7 jours</span>
+                    <strong>@Model.Revenue7.ToString("N0", culture)</strong>
+                    <small>TND</small>
+                </div>
+                <div class="kpi">
+                    <span>CA 30 jours</span>
+                    <strong>@Model.Revenue30.ToString("N0", culture)</strong>
+                    <small>TND</small>
+                </div>
+            }
+            else
+            {
+                <div class="kpi kpi--muted">
+                    <span>Chiffre d'affaires</span>
+                    <strong>Masqué</strong>
+                    <small>Réservé au rôle Admin</small>
+                </div>
+            }
+            <div class="kpi">
+                <span>Clients</span>
+                <strong>@Model.CustomerCount</strong>
+                <small>@Model.ProductCount articles</small>
+            </div>
+            <div class="kpi">
+                <span>Stock</span>
+                <strong>@Model.StockQuantity</strong>
+                <small>@(Model.ShowRevenue ? Model.StockValue.ToString("N0", culture) + " TND" : "unités")</small>
+            </div>
+            <div class="kpi kpi--warn">
+                <span>Alertes stock</span>
+                <strong>@Model.LowStockCount</strong>
+                <small>@Model.OutOfStockCount en rupture</small>
+            </div>
+        </div>
+
+        <div class="admin-status-row">
+            @foreach (var status in OrderStatusInfo.Timeline.Append(OrderStatus.Cancelled))
+            {
+                var count = Model.OrdersByStatus.TryGetValue(status.Label(), out var c) ? c : 0;
+                <span class="status-badge @status.CssClass()">@status.Label() · @count</span>
+            }
+        </div>
+
+        <div class="chart-grid">
+            <div class="chart-card">
+                <h2>Ventes par jour (14 j)</h2>
+                <canvas id="salesPerDay" height="220" aria-label="Graphique des ventes par jour" role="img"></canvas>
+            </div>
+            <div class="chart-card">
+                <h2>Ventes par catégorie</h2>
+                <canvas id="salesPerCategory" height="220" aria-label="Graphique des ventes par catégorie" role="img"></canvas>
+            </div>
+        </div>
+
+        <div class="dashboard-columns">
+            <div class="chart-card">
+                <h2>Meilleures ventes</h2>
+                @if (Model.BestSellers.Count == 0)
+                {
+                    <p class="filters__help">Aucune vente enregistrée.</p>
+                }
+                else
+                {
+                    <table class="cart-table">
+                        <thead><tr><th>Article</th><th>Qtés</th><th>CA</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in Model.BestSellers)
+                            {
+                                <tr><td>@item.Name</td><td>@item.Quantity</td><td>@item.Revenue.ToString("N0", culture) TND</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+
+            <div class="chart-card">
+                <h2>Stock faible</h2>
+                @if (Model.LowStockProducts.Count == 0)
+                {
+                    <p class="filters__help">Tous les stocks sont confortables.</p>
+                }
+                else
+                {
+                    <table class="cart-table">
+                        <thead><tr><th>Article</th><th>Stock</th><th>Seuil</th></tr></thead>
+                        <tbody>
+                            @foreach (var p in Model.LowStockProducts)
+                            {
+                                <tr><td>@p.Name</td><td>@p.QteStock</td><td>@p.StockAlertThreshold</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            if (typeof Chart === 'undefined') return;
+            var accent = '#b03a2e';
+            var dayLabels = @Html.Raw(dayLabels);
+            var dayValues = @Html.Raw(dayValues);
+            var catLabels = @Html.Raw(catLabels);
+            var catValues = @Html.Raw(catValues);
+
+            var dayCanvas = document.getElementById('salesPerDay');
+            if (dayCanvas) {
+                new Chart(dayCanvas, {
+                    type: 'bar',
+                    data: { labels: dayLabels, datasets: [{ label: 'CA (TND)', data: dayValues, backgroundColor: accent }] },
+                    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                });
+            }
+
+            var catCanvas = document.getElementById('salesPerCategory');
+            if (catCanvas) {
+                new Chart(catCanvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: catLabels,
+                        datasets: [{ data: catValues, backgroundColor: ['#b03a2e', '#20221f', '#8a6f4b', '#6b7a5e', '#b9a37e', '#5c6b73'] }]
+                    },
+                    options: { plugins: { legend: { position: 'bottom' } } }
+                });
+            }
+        })();
+    </script>
+}
