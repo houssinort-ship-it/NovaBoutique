@@ -125,6 +125,9 @@
                             </button>
                             <div class="nova-dropdown__menu nova-dropdown__menu--right" data-dropdown-menu hidden>
                                 <a asp-controller="Account" asp-action="Orders">Mes commandes</a>
+                                <a asp-controller="Wishlist" asp-action="Index">Mes favoris</a>
+                                <a asp-controller="Account" asp-action="Addresses">Mes adresses</a>
+                                <a asp-controller="Account" asp-action="Profile">Mon profil</a>
                                 @if (canManage)
                                 {
                                     <a asp-controller="Home" asp-action="Dashboard">Tableau de bord</a>
@@ -207,6 +210,7 @@
         </div>
     </footer>
 
+    <form hidden data-csrf>@Html.AntiForgeryToken()</form>
     <div class="mini-cart-scrim" data-mini-cart-close hidden></div>
     <aside class="mini-cart" id="miniCart" data-mini-cart role="dialog" aria-modal="true" aria-label="Aperçu du panier" hidden>
         <div class="mini-cart__panel">

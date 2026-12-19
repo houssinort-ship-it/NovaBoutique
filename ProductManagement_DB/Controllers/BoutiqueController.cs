@@ -1,6 +1,9 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using ProductManagement_DB.Models;
 using ProductManagement_DB.Models.Repositories;
 using ProductManagement_DB.Services;
 using ProductManagement_DB.ViewModels;
@@ -8,20 +11,37 @@ using ProductManagement_DB.ViewModels;
 namespace ProductManagement_DB.Controllers;
 
 /// <summary>
-/// Vitrine publique : la fiche article adressable (/boutique/lampe-de-table-alba).
-/// Le contrôleur reste mince, la lecture est faite par <see cref="IShopService"/>.
+/// Vitrine publique : catalogue, fiche article, suggestions, avis et « me prévenir du retour ».
+/// Le contrôleur reste mince, la lecture est faite par les services.
 /// </summary>
 public class BoutiqueController : NovaControllerBase
 {
     private readonly IShopService shopService;
+    private readonly IReviewService reviewService;
+    private readonly IWishlistService wishlistService;
+    private readonly IStockNotificationService stockNotifications;
+    private readonly UserManager<IdentityUser> userManager;
+    private readonly AppDbContext context;
 
-    public BoutiqueController(IShopService shopService, ICategorieRepository categories)
+    public BoutiqueController(
+        IShopService shopService,
+        ICategorieRepository categories,
+        IReviewService reviewService,
+        IWishlistService wishlistService,
+        IStockNotificationService stockNotifications,
+        UserManager<IdentityUser> userManager,
+        AppDbContext context)
         : base(categories)
     {
         this.shopService = shopService;
+        this.reviewService = reviewService;
+        this.wishlistService = wishlistService;
+        this.stockNotifications = stockNotifications;
+        this.userManager = userManager;
+        this.context = context;
     }
 
-    // GET: /boutique?q=&famille=&prix_min=&prix_max=&dispo=&tri=&page=
+    // GET: /boutique?q=&famille=&prix_min=&prix_max=&dispo=&note=&tri=&page=
     [AllowAnonymous]
     [HttpGet("/boutique")]
     public async Task<IActionResult> Index(
@@ -80,11 +100,116 @@ public class BoutiqueController : NovaControllerBase
             return View("~/Views/Shared/NotFound.cshtml");
         }
 
+        var productId = model.Product.ProductId;
+
+        // Avis publics (approuvés).
+        model.Reviews = await reviewService.GetForProductAsync(productId, cancellationToken);
+
+        // Favoris et droit de laisser un avis pour un client connecté.
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            var userId = userManager.GetUserId(User);
+            if (!string.IsNullOrEmpty(userId))
+            {
+                model.IsInWishlist = await wishlistService.IsInWishlistAsync(userId, productId, cancellationToken);
+                model.HasReviewed = await reviewService.HasReviewedAsync(userId, productId, cancellationToken);
+                model.CanReview = !model.HasReviewed && await reviewService.HasPurchasedAsync(userId, productId, cancellationToken);
+            }
+        }
+
+        // Articles vus récemment (cookie) : on lit l'historique puis on y ajoute l'article courant.
+        var previousCookie = Request.Cookies[RecentlyViewed.CookieName];
+        var recentIds = RecentlyViewed.Read(previousCookie)
+            .Where(id => id != productId)
+            .Take(4)
+            .ToList();
+
+        if (recentIds.Count > 0)
+        {
+            var loaded = await context.Products
+                .AsNoTracking()
+                .Include(p => p.Category)
+                .Where(p => recentIds.Contains(p.ProductId))
+                .ToListAsync(cancellationToken);
+
+            model.RecentlyViewed = recentIds
+                .Select(id => loaded.FirstOrDefault(p => p.ProductId == id))
+                .Where(p => p is not null)
+                .Select(p => p!)
+                .ToList();
+        }
+
+        Response.Cookies.Append(
+            RecentlyViewed.CookieName,
+            RecentlyViewed.Push(previousCookie, productId),
+            new CookieOptions
+            {
+                Expires = DateTimeOffset.UtcNow.AddDays(30),
+                HttpOnly = true,
+                IsEssential = true,
+                SameSite = SameSiteMode.Lax
+            });
+
         ViewData["Title"] = model.Product.Name;
         ViewData["MetaDescription"] = BuildDescription(model.Product.Name, model.CategoryName, model.Product.Description);
 
         return View(model);
     }
+
+    // POST: /boutique/avis — dépôt d'un avis (acheteur vérifié, modération).
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Avis(int productId, int rating, string? comment, string? slug, CancellationToken cancellationToken)
+    {
+        var userId = userManager.GetUserId(User);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Challenge();
+        }
+
+        var result = await reviewService.AddAsync(userId, productId, rating, comment, cancellationToken);
+        TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Success
+            ? "Merci ! Votre avis sera publié après validation par la boutique."
+            : result.Error;
+
+        return RedirectToDetail(slug);
+    }
+
+    // POST: /boutique/prevenir — demande « me prévenir du retour » pour un article épuisé.
+    [HttpPost]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> NotifierRetour(int productId, string? email, string? slug, CancellationToken cancellationToken)
+    {
+        string? address = email;
+        string? userId = null;
+
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            var user = await userManager.GetUserAsync(User);
+            address = user?.Email ?? email;
+            userId = user?.Id;
+        }
+
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            TempData["ErrorMessage"] = "Indiquez une adresse e-mail valide pour être prévenu.";
+            return RedirectToDetail(slug);
+        }
+
+        var added = await stockNotifications.SubscribeAsync(productId, address!, userId, cancellationToken);
+        TempData[added ? "SuccessMessage" : "ErrorMessage"] = added
+            ? "Merci ! Nous vous préviendrons dès le retour en stock de cet article."
+            : "Cette adresse e-mail est déjà enregistrée pour cet article.";
+
+        return RedirectToDetail(slug);
+    }
+
+    private IActionResult RedirectToDetail(string? slug) =>
+        string.IsNullOrWhiteSpace(slug)
+            ? RedirectToAction(nameof(Index))
+            : Redirect($"/boutique/{slug}");
 
     /// <summary>Description de la page catalogue, adaptée à la famille et aux filtres en cours.</summary>
     private static string BuildCatalogueDescription(CatalogueViewModel model)

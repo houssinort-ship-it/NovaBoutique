@@ -1,0 +1,130 @@
+@model AddressesViewModel
+@{
+    ViewData["Title"] = "Mes adresses";
+}
+
+<section class="category-page">
+    <div class="page-shell">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            <a asp-action="Profile">Mon profil</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Mes adresses</span>
+        </nav>
+
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">LIVRAISON</p>
+                <h1>Mes adresses<span class="heading-period">.</span></h1>
+                <p class="page-intro">Enregistrez vos adresses pour commander plus vite.</p>
+            </div>
+            <a class="button button--secondary" asp-action="Profile">Retour au profil</a>
+        </div>
+
+        <div class="address-layout">
+            <div class="address-list">
+                @if (Model.Addresses.Count == 0)
+                {
+                    <div class="empty-state empty-state--compact">
+                        <div class="empty-state__symbol" aria-hidden="true">N</div>
+                        <h2>Aucune adresse enregistrée.</h2>
+                        <p>Ajoutez une adresse avec le formulaire ci-contre.</p>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var address in Model.Addresses)
+                    {
+                        <article class="address-card @(address.IsDefault ? "is-default" : "")">
+                            <header class="address-card__head">
+                                <strong>@address.FullName</strong>
+                                @if (address.IsDefault)
+                                {
+                                    <span class="status-badge is-confirmed">Par défaut</span>
+                                }
+                            </header>
+                            <p class="address-card__line">@address.AddressLine</p>
+                            <p class="address-card__line">@address.City — @address.Governorate</p>
+                            <p class="address-card__line">@address.Phone</p>
+                            <footer class="address-card__actions">
+                                <a class="table-action" asp-action="Addresses" asp-route-edit="@address.Id">Modifier</a>
+                                @if (!address.IsDefault)
+                                {
+                                    <form method="post" asp-action="SetDefaultAddress" asp-route-id="@address.Id">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="link-button">Par défaut</button>
+                                    </form>
+                                }
+                                <form method="post" asp-action="DeleteAddress" asp-route-id="@address.Id"
+                                      data-confirm="Supprimer cette adresse ?">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="link-button link-button--danger">Supprimer</button>
+                                </form>
+                            </footer>
+                        </article>
+                    }
+                }
+            </div>
+
+            <form asp-action="SaveAddress" method="post" class="nova-form address-form">
+                <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+                <h2 class="order-recap__title">@(Model.IsEditing ? "Modifier l'adresse" : "Ajouter une adresse")</h2>
+                <input type="hidden" asp-for="Form.Id" />
+
+                <div class="form-field">
+                    <label asp-for="Form.FullName">Nom complet</label>
+                    <input asp-for="Form.FullName" class="form-control" autocomplete="name" />
+                    <span asp-validation-for="Form.FullName" class="field-error"></span>
+                </div>
+
+                <div class="form-field">
+                    <label asp-for="Form.Phone">Téléphone</label>
+                    <input asp-for="Form.Phone" class="form-control" type="tel" placeholder="98 123 456" />
+                    <span asp-validation-for="Form.Phone" class="field-error"></span>
+                </div>
+
+                <div class="form-field">
+                    <label asp-for="Form.AddressLine">Adresse</label>
+                    <input asp-for="Form.AddressLine" class="form-control" placeholder="Rue, numéro, quartier" />
+                    <span asp-validation-for="Form.AddressLine" class="field-error"></span>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-field">
+                        <label asp-for="Form.City">Ville</label>
+                        <input asp-for="Form.City" class="form-control" />
+                        <span asp-validation-for="Form.City" class="field-error"></span>
+                    </div>
+                    <div class="form-field">
+                        <label asp-for="Form.Governorate">Gouvernorat</label>
+                        <select asp-for="Form.Governorate" class="form-select">
+                            @foreach (var governorate in Model.Form.Governorates)
+                            {
+                                <option value="@governorate" selected="@(Model.Form.Governorate == governorate)">@governorate</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Form.Governorate" class="field-error"></span>
+                    </div>
+                </div>
+
+                <label class="filters__choice">
+                    <input asp-for="Form.IsDefault" type="checkbox" />
+                    <span>Définir comme adresse par défaut</span>
+                </label>
+
+                <div class="form-actions">
+                    <button type="submit" class="button button--primary">@(Model.IsEditing ? "Enregistrer" : "Ajouter")</button>
+                    @if (Model.IsEditing)
+                    {
+                        <a class="button button--secondary" asp-action="Addresses">Annuler</a>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

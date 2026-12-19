@@ -12,13 +12,16 @@ namespace ProductManagement_DB.Controllers;
 /// <summary>
 /// Inscription, connexion, déconnexion et page « accès refusé ».
 /// </summary>
-public class AccountController : Controller
+public partial class AccountController : Controller
 {
     private readonly UserManager<IdentityUser> userManager;
     private readonly SignInManager<IdentityUser> signInManager;
     private readonly IOrderRepository orderRepository;
     private readonly ICartService cartService;
     private readonly IOrderService orderService;
+    private readonly IAddressService addressService;
+    private readonly IWishlistService wishlistService;
+    private readonly IEmailSender emailSender;
     private readonly ILogger<AccountController> logger;
     private readonly IConfiguration configuration;
 
@@ -28,6 +31,9 @@ public class AccountController : Controller
         IOrderRepository orderRepository,
         ICartService cartService,
         IOrderService orderService,
+        IAddressService addressService,
+        IWishlistService wishlistService,
+        IEmailSender emailSender,
         IConfiguration configuration,
         ILogger<AccountController> logger)
     {
@@ -36,6 +42,9 @@ public class AccountController : Controller
         this.orderRepository = orderRepository;
         this.cartService = cartService;
         this.orderService = orderService;
+        this.addressService = addressService;
+        this.wishlistService = wishlistService;
+        this.emailSender = emailSender;
         this.configuration = configuration;
         this.logger = logger;
     }

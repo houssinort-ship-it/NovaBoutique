@@ -11,7 +11,7 @@ namespace ProductManagement_DB.Controllers;
 /// Administration des rôles et des comptes. Accès réservé au rôle Admin.
 /// </summary>
 [Authorize(Roles = "Admin")]
-public class AdminController : Controller
+public partial class AdminController : Controller
 {
     private readonly RoleManager<IdentityRole> roleManager;
     private readonly UserManager<IdentityUser> userManager;

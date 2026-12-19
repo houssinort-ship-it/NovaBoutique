@@ -310,6 +310,10 @@
                                     }
                                     <span class="product-card__open" aria-hidden="true">Voir l’article</span>
                                 </a>
+                                <button type="button" class="wish-btn wish-btn--card" data-wishlist-toggle data-product-id="@product.ProductId"
+                                        aria-pressed="false" aria-label="Ajouter @product.Name à mes favoris">
+                                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.5S3.5 12.7 3.5 8.2A3.3 3.3 0 0 1 10 6a3.3 3.3 0 0 1 6.5 2.2c0 4.5-6.5 8.3-6.5 8.3Z"></path></svg>
+                                </button>
                                 <div class="product-card__body">
                                     <div class="product-card__topline">
                                         <span class="product-card__category">@(product.Category?.CategoryName ?? "Sans catégorie")</span>

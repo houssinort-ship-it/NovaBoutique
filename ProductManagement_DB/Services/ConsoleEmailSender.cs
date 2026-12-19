@@ -44,4 +44,12 @@ public sealed class ConsoleEmailSender : IEmailSender
         logger.LogInformation("{EmailBody}", body.ToString());
         return Task.CompletedTask;
     }
+
+    public Task SendPasswordResetAsync(string email, string resetLink, CancellationToken cancellationToken)
+    {
+        logger.LogInformation(
+            "===== E-MAIL DE RÉINITIALISATION (démo — aucun envoi réel) =====\nÀ    : {Email}\nLien : {Link}\n==============================================================",
+            email, resetLink);
+        return Task.CompletedTask;
+    }
 }

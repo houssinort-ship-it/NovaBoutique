@@ -1,0 +1,60 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Mon profil";
+}
+
+<section class="form-page">
+    <div class="page-shell page-shell--narrow">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Mon profil</span>
+        </nav>
+
+        <div class="form-heading">
+            <p class="page-overline">MON COMPTE</p>
+            <h1>Mon profil<span class="heading-period">.</span></h1>
+            <p>Gérez vos coordonnées, vos adresses et vos favorites.</p>
+        </div>
+
+        <div class="account-tiles">
+            <a class="account-tile" asp-action="Orders">
+                <strong>Mes commandes</strong>
+                <span>Suivre mes achats et mes livraisons</span>
+            </a>
+            <a class="account-tile" asp-controller="Wishlist" asp-action="Index">
+                <strong>Mes favoris</strong>
+                <span>@Model.FavoriteCount article(s) aimé(s)</span>
+            </a>
+            <a class="account-tile" asp-action="Addresses">
+                <strong>Mes adresses</strong>
+                <span>@Model.AddressCount adresse(s) enregistrée(s)</span>
+            </a>
+        </div>
+
+        <form asp-action="Profile" method="post" class="nova-form">
+            <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+            <div class="form-field">
+                <label asp-for="Email">E-mail</label>
+                <input asp-for="Email" class="form-control" readonly disabled />
+                <p class="filters__help">L'adresse e-mail sert d'identifiant de connexion.</p>
+            </div>
+
+            <div class="form-field">
+                <label asp-for="PhoneNumber">Téléphone</label>
+                <input asp-for="PhoneNumber" class="form-control" type="tel" placeholder="98 123 456" autocomplete="tel" />
+                <span asp-validation-for="PhoneNumber" class="field-error"></span>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="button button--primary">Enregistrer</button>
+                <a class="button button--secondary" asp-action="ChangePassword">Changer de mot de passe</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

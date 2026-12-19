@@ -70,6 +70,10 @@ builder.Services.AddScoped<IShopService, ShopService>();
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IPromoService, PromoService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IWishlistService, WishlistService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IAddressService, AddressService>();
+builder.Services.AddScoped<IStockNotificationService, StockNotificationService>();
 builder.Services.AddScoped<IEmailSender, ConsoleEmailSender>();
 builder.Services.AddScoped<CartHydrationFilter>();
 

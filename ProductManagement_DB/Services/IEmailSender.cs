@@ -10,4 +10,6 @@ namespace ProductManagement_DB.Services;
 public interface IEmailSender
 {
     Task SendOrderConfirmationAsync(Order order, CancellationToken cancellationToken);
+
+    Task SendPasswordResetAsync(string email, string resetLink, CancellationToken cancellationToken);
 }

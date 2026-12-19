@@ -1,0 +1,80 @@
+@{
+    ViewData["Title"] = "Modération des avis";
+    var pending = ViewData["Pending"] as IReadOnlyList<Review> ?? Array.Empty<Review>();
+    var all = ViewData["All"] as IReadOnlyList<Review> ?? Array.Empty<Review>();
+    var culture = CultureInfo.GetCultureInfo("fr-FR");
+}
+
+<section class="category-page">
+    <div class="page-shell">
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">ADMINISTRATION</p>
+                <h1>Modération des avis<span class="heading-period">.</span></h1>
+                <p class="page-intro">Validez ou supprimez les avis clients avant publication.</p>
+            </div>
+            <a class="button button--secondary" asp-controller="Home" asp-action="Dashboard">Tableau de bord</a>
+        </div>
+
+        <h2 class="order-recap__title">En attente (@pending.Count)</h2>
+        @if (pending.Count == 0)
+        {
+            <p class="filters__help">Aucun avis en attente de modération.</p>
+        }
+        else
+        {
+            <ul class="admin-review-list">
+                @foreach (var review in pending)
+                {
+                    <li class="admin-review">
+                        <div class="admin-review__head">
+                            <strong>@review.Product?.Name</strong>
+                            <span class="admin-review__stars">@for (var s = 1; s <= 5; s++) { <span class="@(s <= review.Rating ? "is-on" : "")">★</span> }</span>
+                            <span class="admin-review__meta">@review.User?.Email · @review.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy", culture)</span>
+                        </div>
+                        <p class="admin-review__comment">@(string.IsNullOrWhiteSpace(review.Comment) ? "—" : review.Comment)</p>
+                        <div class="admin-review__actions">
+                            <form method="post" asp-action="ApproveReview" asp-route-id="@review.Id">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="button button--primary">Publier</button>
+                            </form>
+                            <form method="post" asp-action="RejectReview" asp-route-id="@review.Id" data-confirm="Supprimer définitivement cet avis ?">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="button button--secondary">Supprimer</button>
+                            </form>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+
+        <h2 class="order-recap__title">Tous les avis (@all.Count)</h2>
+        <div class="cart-table-wrap">
+            <table class="cart-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Article</th>
+                        <th scope="col">Client</th>
+                        <th scope="col">Note</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col">Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var review in all)
+                    {
+                        <tr>
+                            <td>@review.Product?.Name</td>
+                            <td>@review.User?.Email</td>
+                            <td>@review.Rating ★</td>
+                            <td>
+                                <span class="status-badge @(review.IsApproved ? "is-delivered" : "is-pending")">@(review.IsApproved ? "Publié" : "En attente")</span>
+                            </td>
+                            <td>@review.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy", culture)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

@@ -88,7 +88,15 @@
 
             <div class="fiche__panel">
                 <p class="page-overline">@Model.CategoryName</p>
-                <h1 class="fiche__title">@product.Name</h1>
+                <div class="fiche__title-row">
+                    <h1 class="fiche__title">@product.Name</h1>
+                    <button type="button" class="wish-btn @(Model.IsInWishlist ? "is-active" : "")"
+                            data-wishlist-toggle data-product-id="@product.ProductId"
+                            aria-pressed="@(Model.IsInWishlist ? "true" : "false")"
+                            aria-label="@(Model.IsInWishlist ? "Retirer de mes favoris" : "Ajouter à mes favoris")">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.5S3.5 12.7 3.5 8.2A3.3 3.3 0 0 1 10 6a3.3 3.3 0 0 1 6.5 2.2c0 4.5-6.5 8.3-6.5 8.3Z"></path></svg>
+                    </button>
+                </div>
 
                 <div class="fiche__price-row">
                     <p class="fiche__price">@Model.PriceText <span>TND</span></p>
@@ -125,7 +133,16 @@
                 {
                     <div class="fiche__buy">
                         <button type="button" class="button button--primary" disabled aria-disabled="true">Épuisé</button>
-                        <p class="fiche__note">Cet article revient bientôt. Écrivez-nous pour être prévenu du retour.</p>
+                        <form asp-controller="Boutique" asp-action="NotifierRetour" method="post" class="notify-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productId" value="@product.ProductId" />
+                            <input type="hidden" name="slug" value="@product.Slug" />
+                            <label class="notify-form__label" for="notifyEmail">Me prévenir du retour</label>
+                            <div class="notify-form__row">
+                                <input id="notifyEmail" class="form-control" type="email" name="email" placeholder="vous@exemple.tn" required />
+                                <button class="button button--secondary" type="submit">Prévenir</button>
+                            </div>
+                        </form>
                     </div>
                 }
                 else
@@ -222,6 +239,120 @@
                                 <div class="product-card__bottom">
                                     <p class="product-price">@item.Price.ToString("N3", culture) <span>TND</span></p>
                                 </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+    <section class="reviews" aria-labelledby="avisTitre">
+        <div class="page-shell">
+            <div class="section-head">
+                <p class="page-overline">Avis clients</p>
+                <h2 id="avisTitre">Ce qu’en disent nos clients</h2>
+            </div>
+
+            @if (Model.Reviews.HasReviews)
+            {
+                <div class="reviews__summary">
+                    <div class="reviews__score">
+                        <strong>@Model.Reviews.AverageText</strong>
+                        <span class="stars" aria-label="Note moyenne @Model.Reviews.AverageText sur 5">@for (var s = 1; s <= 5; s++) { <span class="stars__item @(s <= Model.Reviews.Rounded ? "is-on" : "")">★</span> }</span>
+                        <span class="reviews__count">@Model.Reviews.Count avis</span>
+                    </div>
+                    <ul class="reviews__distribution">
+                        @for (var star = 5; star >= 1; star--)
+                        {
+                            <li>
+                                <span>@star ★</span>
+                                <span class="reviews__bar"><span style="width:@(Model.Reviews.PercentFor(star))%"></span></span>
+                                <span>@Model.Reviews.Distribution[star]</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+
+                <ul class="reviews__list">
+                    @foreach (var review in Model.Reviews.Reviews)
+                    {
+                        <li class="review">
+                            <div class="review__head">
+                                <span class="stars">@for (var s = 1; s <= 5; s++) { <span class="stars__item @(s <= review.Rating ? "is-on" : "") ">★</span> }</span>
+                                <strong>@review.Author</strong>
+                                <span class="review__date">@review.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy", culture)</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(review.Comment))
+                            {
+                                <p class="review__comment">@review.Comment</p>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="reviews__empty">Aucun avis publié pour cet article pour le moment.</p>
+            }
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                if (Model.CanReview)
+                {
+                    <form asp-controller="Boutique" asp-action="Avis" method="post" class="nova-form review-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@product.ProductId" />
+                        <input type="hidden" name="slug" value="@product.Slug" />
+                        <h3>Laisser un avis</h3>
+                        <fieldset class="rating-input">
+                            <legend class="visually-hidden">Votre note</legend>
+                            @for (var star = 5; star >= 1; star--)
+                            {
+                                <input type="radio" id="star-@star" name="rating" value="@star" checked="@(star == 5)" />
+                                <label for="star-@star" aria-label="@star étoile(s)">★</label>
+                            }
+                        </fieldset>
+                        <div class="form-field">
+                            <label for="reviewComment">Votre commentaire</label>
+                            <textarea id="reviewComment" name="comment" class="form-control" rows="3" maxlength="1500" placeholder="Partagez votre expérience…"></textarea>
+                        </div>
+                        <button type="submit" class="button button--primary">Envoyer mon avis</button>
+                    </form>
+                }
+                else if (Model.HasReviewed)
+                {
+                    <p class="reviews__empty">Merci, votre avis a déjà été enregistré.</p>
+                }
+                else
+                {
+                    <p class="reviews__empty">Seuls les clients ayant acheté cet article peuvent laisser un avis.</p>
+                }
+            }
+        </div>
+    </section>
+
+    @if (Model.RecentlyViewed.Count > 0)
+    {
+        <section class="related" aria-labelledby="recentTitre">
+            <div class="page-shell">
+                <div class="section-head">
+                    <p class="page-overline">Votre historique</p>
+                    <h2 id="recentTitre">Vus récemment</h2>
+                </div>
+                <div class="product-grid product-grid--four">
+                    @foreach (var item in Model.RecentlyViewed)
+                    {
+                        <article class="product-card">
+                            <a class="product-card__image-link" asp-controller="Boutique" asp-action="Details" asp-route-slug="@item.Slug" aria-label="Voir @item.Name">
+                                @if (!string.IsNullOrWhiteSpace(item.Image))
+                                {
+                                    <img class="product-card__image" src="@Url.Content("~/images/" + item.Image)" alt="@item.Name" loading="lazy" width="1024" height="1024" data-image-fallback />
+                                }
+                            </a>
+                            <div class="product-card__body">
+                                <span class="product-card__category">@(item.Category?.CategoryName ?? "Sans catégorie")</span>
+                                <h3><a asp-controller="Boutique" asp-action="Details" asp-route-slug="@item.Slug">@item.Name</a></h3>
+                                <p class="product-price">@item.Price.ToString("N3", culture) <span>TND</span></p>
                             </div>
                         </article>
                     }

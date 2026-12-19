@@ -20,6 +20,20 @@ public sealed class ProductDetailViewModel
 
     public string ShareUrl { get; init; } = string.Empty;
 
+    /// <summary>Avis approuvés, moyenne et répartition.</summary>
+    public ProductReviewsViewModel Reviews { get; set; } = ProductReviewsViewModel.Empty;
+
+    /// <summary>Vrai si l'article est dans les favoris du client connecté.</summary>
+    public bool IsInWishlist { get; set; }
+
+    /// <summary>Vrai si le client peut déposer un avis (achat vérifié, pas encore d'avis).</summary>
+    public bool CanReview { get; set; }
+
+    public bool HasReviewed { get; set; }
+
+    /// <summary>Articles consultés récemment (cookie), hors article courant.</summary>
+    public IReadOnlyList<Product> RecentlyViewed { get; set; } = Array.Empty<Product>();
+
     private static readonly CultureInfo PriceCulture = CultureInfo.GetCultureInfo("fr-TN");
 
     public string CategoryName => Product.Category?.CategoryName ?? "Sans catégorie";

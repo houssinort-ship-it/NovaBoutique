@@ -492,4 +492,63 @@
       });
     });
   })();
+
+  /* ============================================================== Favoris */
+  (function () {
+    const buttons = document.querySelectorAll('[data-wishlist-toggle]');
+    if (!buttons.length) return;
+
+    function csrf() {
+      const input = document.querySelector('[data-csrf] input[name="__RequestVerificationToken"]');
+      return input ? input.value : '';
+    }
+
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        const id = button.getAttribute('data-product-id');
+        if (!id) return;
+
+        const body = new URLSearchParams();
+        body.set('productId', id);
+        body.set('__RequestVerificationToken', csrf());
+
+        fetch('/Wishlist/Toggle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+          body: body.toString(),
+          credentials: 'same-origin'
+        })
+          .then(function (response) { return response.ok ? response.json() : Promise.reject(response.status); })
+          .then(function (data) {
+            if (data && data.error === 'auth') {
+              window.location.href = '/Account/Login?returnUrl=' + encodeURIComponent(window.location.pathname);
+              return;
+            }
+
+            const active = !!data.added;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', String(active));
+
+            if (typeof window.novaToast === 'function') {
+              window.novaToast(data.message || (active ? 'Ajouté à vos favoris.' : 'Retiré de vos favoris.'), false);
+            }
+
+            if (button.getAttribute('data-remove-card') === 'true' && !active) {
+              const card = button.closest('[data-wishlist-card]');
+              if (card) {
+                card.style.transition = 'opacity 180ms ease, transform 180ms ease';
+                card.style.opacity = '0';
+                card.style.transform = 'scale(.98)';
+                window.setTimeout(function () { card.remove(); }, 190);
+              }
+            }
+          })
+          .catch(function () {
+            if (typeof window.novaToast === 'function') {
+              window.novaToast('Action impossible pour le moment.', true);
+            }
+          });
+      });
+    });
+  })();
 })();

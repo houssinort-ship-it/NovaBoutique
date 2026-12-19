@@ -22,6 +22,10 @@ public class AppDbContext : IdentityDbContext
     public DbSet<OrderItem> OrderItems { get; set; } = null!;
     public DbSet<CartItem> CartItems { get; set; } = null!;
     public DbSet<PromoCode> PromoCodes { get; set; } = null!;
+    public DbSet<Address> Addresses { get; set; } = null!;
+    public DbSet<WishlistItem> WishlistItems { get; set; } = null!;
+    public DbSet<Review> Reviews { get; set; } = null!;
+    public DbSet<StockNotification> StockNotifications { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

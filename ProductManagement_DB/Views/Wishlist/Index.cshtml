@@ -1,0 +1,78 @@
+@model IReadOnlyList<Product>
+@{
+    ViewData["Title"] = "Mes favoris";
+    var culture = CultureInfo.GetCultureInfo("fr-TN");
+}
+
+<section class="category-page">
+    <div class="page-shell">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Mes favoris</span>
+        </nav>
+
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">VOTRE SÉLECTION</p>
+                <h1>Mes favoris<span class="heading-period">.</span></h1>
+                <p class="page-intro">Retrouvez ici les pièces que vous avez aimées.</p>
+            </div>
+            <a class="button button--secondary" asp-controller="Boutique" asp-action="Index">Continuer mes achats</a>
+        </div>
+
+        <div class="catalog-toolbar">
+            <p><strong>@Model.Count</strong> @(Model.Count == 1 ? "article aimé" : "articles aimés")</p>
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="empty-state empty-state--compact">
+                <div class="empty-state__symbol" aria-hidden="true">N</div>
+                <h2>Aucun favori pour le moment.</h2>
+                <p>Touchez le cœur d'un article pour le retrouver ici.</p>
+                <a class="button button--primary" asp-controller="Boutique" asp-action="Index">Voir la collection</a>
+            </div>
+        }
+        else
+        {
+            <div class="product-grid product-grid--catalogue">
+                @foreach (var product in Model)
+                {
+                    <article class="product-card" data-wishlist-card="@product.ProductId">
+                        <a class="product-card__image-link" asp-controller="Boutique" asp-action="Details" asp-route-slug="@product.Slug" aria-label="Voir @product.Name">
+                            @if (!string.IsNullOrWhiteSpace(product.Image))
+                            {
+                                <img class="product-card__image" src="@Url.Content("~/images/" + product.Image)" alt="@product.Name" width="1024" height="1024" loading="lazy" data-image-fallback />
+                            }
+                            else
+                            {
+                                <div class="image-placeholder" role="img" aria-label="Aucune image pour @product.Name"><span>Photo à venir</span><b>NØVA</b></div>
+                            }
+                        </a>
+                        <div class="product-card__body">
+                            <button type="button" class="wish-btn is-active" data-wishlist-toggle data-product-id="@product.ProductId" data-remove-card="true"
+                                    aria-pressed="true" aria-label="Retirer @product.Name de mes favoris">
+                                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.5S3.5 12.7 3.5 8.2A3.3 3.3 0 0 1 10 6a3.3 3.3 0 0 1 6.5 2.2c0 4.5-6.5 8.3-6.5 8.3Z"></path></svg>
+                            </button>
+                            <span class="product-card__category">@(product.Category?.CategoryName ?? "Sans catégorie")</span>
+                            <h2><a asp-controller="Boutique" asp-action="Details" asp-route-slug="@product.Slug">@product.Name</a></h2>
+                            <div class="product-card__bottom">
+                                <p class="product-price">@product.Price.ToString("N3", culture) <span>TND</span></p>
+                                @if (product.IsAvailable)
+                                {
+                                    <a class="product-card__cart" asp-controller="Panier" asp-action="Ajouter" asp-route-productId="@product.ProductId" asp-route-quantity="1"
+                                       asp-route-slug="@product.Slug">Ajouter <span aria-hidden="true">＋</span></a>
+                                }
+                                else
+                                {
+                                    <span class="product-card__cart is-disabled">Épuisé</span>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>
