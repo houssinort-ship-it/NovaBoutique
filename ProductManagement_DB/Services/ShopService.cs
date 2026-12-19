@@ -161,10 +161,22 @@ public sealed class ShopService : IShopService
             _ => products
         };
 
+        // Note minimale : seuls les articles déjà notés peuvent satisfaire un seuil.
+        if (query.MinRating is >= 1 and <= 5)
+        {
+            var ratingFloor = query.MinRating.Value;
+            products = products.Where(p => p.RatingCount > 0 && p.RatingAverage >= ratingFloor);
+        }
+
         products = query.Sort switch
         {
             "prix" => products.OrderBy(p => p.Price).ThenBy(p => p.Name),
             "prix-desc" => products.OrderByDescending(p => p.Price).ThenBy(p => p.Name),
+            "note" => products.OrderByDescending(p => p.RatingAverage).ThenByDescending(p => p.RatingCount).ThenByDescending(p => p.CreatedAt),
+            // Populaires : les articles les plus commandés d'abord (quantités cumulées).
+            "populaire" => products
+                .OrderByDescending(p => context.OrderItems.Where(oi => oi.ProductId == p.ProductId).Sum(oi => (int?)oi.Quantity) ?? 0)
+                .ThenByDescending(p => p.CreatedAt),
             "nom" => products.OrderBy(p => p.Name),
             "nom-desc" => products.OrderByDescending(p => p.Name),
             "stock" => products.OrderByDescending(p => p.QteStock).ThenBy(p => p.Name),
@@ -191,6 +203,7 @@ public sealed class ShopService : IShopService
                 Family = effective.Family,
                 MinPrice = effective.MinPrice,
                 MaxPrice = effective.MaxPrice,
+                MinRating = effective.MinRating,
                 Availability = effective.Availability,
                 Sort = effective.Sort,
                 Page = page,

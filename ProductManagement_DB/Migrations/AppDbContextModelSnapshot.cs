@@ -371,6 +371,16 @@ namespace ProductManagement_DB.Migrations
                     b.Property<int>("QteStock")
                         .HasColumnType("int");
 
+                    b.Property<double>("RatingAverage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0.0);
+
+                    b.Property<int>("RatingCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("Slug")
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
@@ -392,6 +402,8 @@ namespace ProductManagement_DB.Migrations
                     b.HasIndex("Name");
 
                     b.HasIndex("Price");
+
+                    b.HasIndex("RatingAverage");
 
                     b.HasIndex("Slug")
                         .IsUnique()

@@ -55,6 +55,17 @@ public class Product
     [StringLength(120)]
     public string? Dimensions { get; set; }
 
+    /// <summary>
+    /// Note moyenne affichée sur la fiche et le catalogue (0 tant qu'aucun avis).
+    /// Elle est recalculée à partir des avis clients (Phase 5) : le catalogue se contente de la lire.
+    /// </summary>
+    [Range(0, 5, ErrorMessage = "La note doit être comprise entre 0 et 5.")]
+    public double RatingAverage { get; set; }
+
+    /// <summary>Nombre d'avis pris en compte dans <see cref="RatingAverage"/>.</summary>
+    [Range(0, int.MaxValue, ErrorMessage = "Le nombre d'avis ne peut pas être négatif.")]
+    public int RatingCount { get; set; }
+
     /// <summary>Vues supplémentaires de l'article (la première est la photo principale).</summary>
     public ICollection<ProductImage> Images { get; set; } = new List<ProductImage>();
 
@@ -79,4 +90,12 @@ public class Product
 
     [NotMapped]
     public bool IsAvailable => QteStock > 0;
+
+    /// <summary>Vrai seulement si au moins un avis a été laissé.</summary>
+    [NotMapped]
+    public bool HasRating => RatingCount > 0 && RatingAverage > 0;
+
+    /// <summary>Note arrondie à l'étoile la plus proche, pour l'affichage des étoiles.</summary>
+    [NotMapped]
+    public int RatingRounded => (int)Math.Round(RatingAverage, MidpointRounding.AwayFromZero);
 }

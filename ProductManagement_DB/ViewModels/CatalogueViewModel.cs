@@ -23,6 +23,9 @@ public sealed class CatalogueQuery
 
     public float? MaxPrice { get; init; }
 
+    /// <summary>Note minimale (1 à 5 étoiles), <c>null</c> = pas de filtre.</summary>
+    public int? MinRating { get; init; }
+
     /// <summary>« all », « stock », « faible », « rupture ».</summary>
     public string Availability { get; init; } = "all";
 
@@ -36,6 +39,7 @@ public sealed class CatalogueQuery
         || !string.IsNullOrWhiteSpace(Family)
         || MinPrice.HasValue
         || MaxPrice.HasValue
+        || MinRating.HasValue
         || (Availability is not null && Availability != "all");
 
     /// <summary>Paramètres présents dans l'adresse, sans les valeurs par défaut.</summary>
@@ -61,6 +65,11 @@ public sealed class CatalogueQuery
         if (MaxPrice.HasValue)
         {
             values["prix_max"] = MaxPrice.Value.ToString("0.##", CultureInfo.InvariantCulture);
+        }
+
+        if (MinRating is >= 1 and <= 5)
+        {
+            values["note"] = MinRating.Value.ToString(CultureInfo.InvariantCulture);
         }
 
         if (Availability is not null && Availability != "all")
@@ -148,6 +157,8 @@ public sealed class CatalogueQuery
         {
             "prix" => "prix",
             "prix-desc" => "prix-desc",
+            "note" => "note",
+            "populaire" => "populaire",
             "nom" => "nom",
             "nom-desc" => "nom-desc",
             "stock" => "stock",
@@ -164,10 +175,19 @@ public sealed class CatalogueQuery
             Family = Read("famille")?.ToLowerInvariant(),
             MinPrice = ParseAmount(Read("prix_min")),
             MaxPrice = ParseAmount(Read("prix_max")),
+            MinRating = ParseRating(Read("note")),
             Availability = availability,
             Sort = sort,
             Page = page
         };
+    }
+
+    /// <summary>Note minimale lisible : 1 à 5, toute autre valeur est ignorée.</summary>
+    private static int? ParseRating(string? value)
+    {
+        return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var rating) && rating is >= 1 and <= 5
+            ? rating
+            : null;
     }
 
     /// <summary>Accepte « 120 », « 120,5 » et « 120.50 ».</summary>
@@ -288,6 +308,11 @@ public sealed class CatalogueViewModel
                 chips.Add(new FilterChip(
                     $"Prix {min} – {max} TND",
                     withoutMin.With("prix_max", null).ToUrl()));
+            }
+
+            if (Query.MinRating.HasValue)
+            {
+                chips.Add(new FilterChip($"{Query.MinRating}★ et plus", Query.With("note", null).ToUrl()));
             }
 
             if (Query.Availability is not null and not "all")

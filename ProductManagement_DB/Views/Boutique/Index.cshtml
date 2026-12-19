@@ -9,6 +9,8 @@
         ("recent", "Nouveautés"),
         ("prix", "Prix croissant"),
         ("prix-desc", "Prix décroissant"),
+        ("note", "Mieux notés"),
+        ("populaire", "Populaires"),
         ("nom", "Nom (A → Z)"),
         ("nom-desc", "Nom (Z → A)"),
         ("stock", "Stock disponible")
@@ -60,7 +62,14 @@
         </header>
 
         <div class="catalogue__layout">
-            <aside class="filters" aria-labelledby="filtresTitre">
+            <button class="filters__toggle" type="button" data-filters-toggle aria-controls="catalogueFilters" aria-expanded="false">
+                <span>Filtres</span>
+                @if (Model.Chips.Count > 0)
+                {
+                    <span class="filters__toggle-badge" aria-hidden="true">@Model.Chips.Count</span>
+                }
+            </button>
+            <aside id="catalogueFilters" class="filters" aria-labelledby="filtresTitre">
                 <div class="filters__head">
                     <h2 id="filtresTitre">Filtres</h2>
                     @if (Model.HasActiveFilters)
@@ -94,6 +103,10 @@
                     @if (Model.Query.Sort != "recent")
                     {
                         <input type="hidden" name="tri" value="@Model.Query.Sort" />
+                    }
+                    @if (Model.Query.MinRating.HasValue)
+                    {
+                        <input type="hidden" name="note" value="@Model.Query.MinRating" />
                     }
                 </form>
 
@@ -161,6 +174,27 @@
                         }
                     </div>
 
+                    <p class="filters__label filters__label--spaced">Note minimum</p>
+                    <div class="filters__choices">
+                        @{
+                            var ratings = new (string Value, string Label)[]
+                            {
+                                ("", "Toutes les notes"),
+                                ("4", "4 étoiles et plus"),
+                                ("3", "3 étoiles et plus"),
+                                ("2", "2 étoiles et plus")
+                            };
+                        }
+                        @foreach (var rating in ratings)
+                        {
+                            <label class="filters__choice">
+                                <input type="radio" name="note" value="@rating.Value"
+                                       checked="@(Model.Query.MinRating?.ToString() == rating.Value || (rating.Value.Length == 0 && !Model.Query.MinRating.HasValue))" />
+                                <span>@rating.Label</span>
+                            </label>
+                        }
+                    </div>
+
                     <button type="submit" class="button button--primary filters__submit">Appliquer</button>
                 </form>
             </aside>
@@ -195,6 +229,10 @@
                         @if (Model.Query.Availability is not null and not "all")
                         {
                             <input type="hidden" name="dispo" value="@Model.Query.Availability" />
+                        }
+                        @if (Model.Query.MinRating.HasValue)
+                        {
+                            <input type="hidden" name="note" value="@Model.Query.MinRating" />
                         }
                         <label for="catalogueSort">Trier par</label>
                         <select id="catalogueSort" name="tri" class="form-select" data-auto-submit>
@@ -232,6 +270,18 @@
                         {
                             <h2>Aucune pièce ne correspond à ces filtres.</h2>
                             <p>Élargissez le prix, changez de famille ou repartez de la collection complète.</p>
+                            @if (Model.Families.Any(f => f.ProductCount > 0))
+                            {
+                                <div class="empty-state__suggest">
+                                    <p>Essayez plutôt une famille :</p>
+                                    <ul class="empty-state__chips">
+                                        @foreach (var family in Model.Families.Where(f => f.ProductCount > 0).Take(4))
+                                        {
+                                            <li><a class="chip" href="@family.Url" rel="nofollow">@family.Name</a></li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
                             <a class="button button--secondary" href="/boutique">Voir toute la collection</a>
                         }
                         else
@@ -277,6 +327,18 @@
                                         }
                                     </div>
                                     <h2><a asp-controller="Boutique" asp-action="Details" asp-route-slug="@product.Slug">@product.Name</a></h2>
+                                    @if (product.HasRating)
+                                    {
+                                        <p class="product-card__rating" aria-label="Note moyenne @product.RatingAverage.ToString("0.0", culture) sur 5, @product.RatingCount avis">
+                                            <span class="stars" aria-hidden="true">
+                                                @for (var s = 1; s <= 5; s++)
+                                                {
+                                                    <span class="stars__item @(s <= product.RatingRounded ? "is-on" : "") ">★</span>
+                                                }
+                                            </span>
+                                            <span class="product-card__rating-count">@product.RatingAverage.ToString("0.0", culture) · @product.RatingCount avis</span>
+                                        </p>
+                                    }
                                     <div class="product-card__bottom">
                                         <p class="product-price">@product.Price.ToString("N3", culture) <span>TND</span></p>
                                         @if (product.IsAvailable)

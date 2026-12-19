@@ -40,6 +40,13 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Dimensions)
             .HasMaxLength(120);
 
+        // Note moyenne et nombre d'avis : recalculés à partir des avis clients.
+        builder.Property(p => p.RatingAverage)
+            .HasDefaultValue(0d);
+
+        builder.Property(p => p.RatingCount)
+            .HasDefaultValue(0);
+
         // Adresse de fiche unique ; l'index est filtré pour tolérer les lignes
         // historiques dont le slug n'a pas encore été calculé.
         builder.HasIndex(p => p.Slug)
@@ -50,6 +57,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasIndex(p => p.Name);
         builder.HasIndex(p => p.CategoryId);
         builder.HasIndex(p => p.Price);
+        builder.HasIndex(p => p.RatingAverage);
         builder.HasIndex(p => p.IsDeleted);
 
         builder.HasOne(p => p.Category)

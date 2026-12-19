@@ -30,6 +30,7 @@ public class BoutiqueController : NovaControllerBase
         string? prix_min,
         string? prix_max,
         string? dispo,
+        string? note,
         string? tri,
         int? page,
         CancellationToken cancellationToken)
@@ -41,6 +42,7 @@ public class BoutiqueController : NovaControllerBase
             ["prix_min"] = prix_min,
             ["prix_max"] = prix_max,
             ["dispo"] = dispo,
+            ["note"] = note,
             ["tri"] = tri,
             ["page"] = page?.ToString(CultureInfo.InvariantCulture)
         });

@@ -65,6 +65,17 @@
     });
   });
 
+  /* ------------------------------------------- Tiroir des filtres (catalogue mobile) */
+  document.querySelectorAll('[data-filters-toggle]').forEach(function (button) {
+    const target = document.getElementById(button.getAttribute('aria-controls'));
+    if (!target) return;
+
+    button.addEventListener('click', function () {
+      const open = target.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', String(open));
+    });
+  });
+
   /* ------------------------------------------------- Menu latéral des catégories */
   const sidebar = document.getElementById('sidebar');
   const mainContent = document.getElementById('mainContent');
