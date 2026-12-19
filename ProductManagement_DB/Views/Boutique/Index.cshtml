@@ -1,0 +1,339 @@
+@model ProductManagement_DB.ViewModels.CatalogueViewModel
+@using System.Globalization
+@{
+    var culture = CultureInfo.GetCultureInfo("fr-TN");
+    var heading = Model.FamilyName ?? "Tout le catalogue";
+
+    var sortOptions = new (string Value, string Label)[]
+    {
+        ("recent", "Nouveautés"),
+        ("prix", "Prix croissant"),
+        ("prix-desc", "Prix décroissant"),
+        ("nom", "Nom (A → Z)"),
+        ("nom-desc", "Nom (Z → A)"),
+        ("stock", "Stock disponible")
+    };
+}
+
+@section Head {
+    <link rel="canonical" href="@ViewData["CanonicalUrl"]" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NØVA" />
+    <meta property="og:title" content="@heading — NØVA" />
+    <meta property="og:description" content="@ViewData["MetaDescription"]" />
+    <meta property="og:url" content="@ViewData["CanonicalUrl"]" />
+    <meta name="twitter:card" content="summary_large_image" />
+}
+
+<section class="catalogue">
+    <div class="page-shell">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            @if (Model.FamilyName is null)
+            {
+                <span aria-current="page">Boutique</span>
+            }
+            else
+            {
+                <a href="/boutique">Boutique</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">@Model.FamilyName</span>
+            }
+        </nav>
+
+        <header class="catalogue__head">
+            <div>
+                <p class="page-overline">LA COLLECTION</p>
+                <h1>@heading<span class="heading-period">.</span></h1>
+                <p class="page-intro">
+                    @if (Model.HasActiveFilters)
+                    {
+                        <span><strong>@Model.TotalCount</strong> @Model.ResultLabel avec les filtres en cours.</span>
+                    }
+                    else
+                    {
+                        <span><strong>@Model.TotalCount</strong> pièces en stock, livrées depuis l’atelier de Tunis sous 48 h.</span>
+                    }
+                </p>
+            </div>
+        </header>
+
+        <div class="catalogue__layout">
+            <aside class="filters" aria-labelledby="filtresTitre">
+                <div class="filters__head">
+                    <h2 id="filtresTitre">Filtres</h2>
+                    @if (Model.HasActiveFilters)
+                    {
+                        <a class="filters__reset" href="/boutique">Tout effacer</a>
+                    }
+                </div>
+
+                <form class="filters__group" method="get" action="/boutique" role="search">
+                    <label class="filters__label" for="catalogueSearch">Mot-clé</label>
+                    <input id="catalogueSearch" class="form-control" type="search" name="q" value="@Model.Query.Search"
+                           placeholder="Lampe, lin, chêne…" autocomplete="off"
+                           data-suggest-url="/boutique/suggestions" aria-describedby="catalogueSearchHelp" />
+                    <p class="filters__help" id="catalogueSearchHelp">Les suggestions s’affichent dès deux lettres.</p>
+                    @if (!string.IsNullOrWhiteSpace(Model.Query.Family))
+                    {
+                        <input type="hidden" name="famille" value="@Model.Query.Family" />
+                    }
+                    @if (Model.Query.MinPrice.HasValue)
+                    {
+                        <input type="hidden" name="prix_min" value="@Model.Query.MinPrice.Value.ToString("0.##", CultureInfo.InvariantCulture)" />
+                    }
+                    @if (Model.Query.MaxPrice.HasValue)
+                    {
+                        <input type="hidden" name="prix_max" value="@Model.Query.MaxPrice.Value.ToString("0.##", CultureInfo.InvariantCulture)" />
+                    }
+                    @if (Model.Query.Availability is not null and not "all")
+                    {
+                        <input type="hidden" name="dispo" value="@Model.Query.Availability" />
+                    }
+                    @if (Model.Query.Sort != "recent")
+                    {
+                        <input type="hidden" name="tri" value="@Model.Query.Sort" />
+                    }
+                </form>
+
+                <div class="filters__group" id="familles">
+                    <p class="filters__label">Familles</p>
+                    <ul class="filters__families">
+                        @foreach (var family in Model.Families)
+                        {
+                            <li>
+                                <a class="filters__family @(family.IsSelected ? "is-current" : "")"
+                                   href="@(family.IsSelected ? "/boutique" : family.Url)"
+                                   aria-current="@(family.IsSelected ? "true" : null)">
+                                    <span>@family.Name</span>
+                                    <b>@family.ProductCount</b>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+
+                <form class="filters__group" method="get" action="/boutique">
+                    <p class="filters__label">Prix <span class="filters__hint">@Model.PriceHint</span></p>
+                    <div class="filters__prices">
+                        <div>
+                            <label for="priceMin">Min.</label>
+                            <input id="priceMin" class="form-control" type="number" inputmode="decimal" min="0"
+                                   step="1" name="prix_min" value="@(Model.Query.MinPrice?.ToString("0.##", CultureInfo.InvariantCulture))" placeholder="0" />
+                        </div>
+                        <div>
+                            <label for="priceMax">Max.</label>
+                            <input id="priceMax" class="form-control" type="number" inputmode="decimal" min="0"
+                                   step="1" name="prix_max" value="@(Model.Query.MaxPrice?.ToString("0.##", CultureInfo.InvariantCulture))" placeholder="@Model.MaxCatalogPrice.ToString("0", CultureInfo.InvariantCulture)" />
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.Query.Search))
+                    {
+                        <input type="hidden" name="q" value="@Model.Query.Search" />
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Query.Family))
+                    {
+                        <input type="hidden" name="famille" value="@Model.Query.Family" />
+                    }
+                    @if (Model.Query.Sort != "recent")
+                    {
+                        <input type="hidden" name="tri" value="@Model.Query.Sort" />
+                    }
+
+                    <p class="filters__label filters__label--spaced">Disponibilité</p>
+                    <div class="filters__choices">
+                        @{
+                            var choices = new (string Value, string Label)[]
+                            {
+                                ("all", "Toutes"),
+                                ("stock", "En stock"),
+                                ("faible", "Stock faible"),
+                                ("rupture", "Épuisés")
+                            };
+                        }
+                        @foreach (var choice in choices)
+                        {
+                            <label class="filters__choice">
+                                <input type="radio" name="dispo" value="@choice.Value" checked="@(Model.Query.Availability == choice.Value)" />
+                                <span>@choice.Label</span>
+                            </label>
+                        }
+                    </div>
+
+                    <button type="submit" class="button button--primary filters__submit">Appliquer</button>
+                </form>
+            </aside>
+
+            <div class="catalogue__results">
+                <div class="catalogue__bar">
+                    <p>
+                        <strong>@Model.RangeLabel</strong>
+                        @if (Model.TotalPages > 1)
+                        {
+                            <span>sur @Model.TotalCount · page @Model.CurrentPage/@Model.TotalPages</span>
+                        }
+                    </p>
+
+                    <form class="catalogue__sort" method="get" action="/boutique">
+                        @if (!string.IsNullOrWhiteSpace(Model.Query.Search))
+                        {
+                            <input type="hidden" name="q" value="@Model.Query.Search" />
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Model.Query.Family))
+                        {
+                            <input type="hidden" name="famille" value="@Model.Query.Family" />
+                        }
+                        @if (Model.Query.MinPrice.HasValue)
+                        {
+                            <input type="hidden" name="prix_min" value="@Model.Query.MinPrice.Value.ToString("0.##", CultureInfo.InvariantCulture)" />
+                        }
+                        @if (Model.Query.MaxPrice.HasValue)
+                        {
+                            <input type="hidden" name="prix_max" value="@Model.Query.MaxPrice.Value.ToString("0.##", CultureInfo.InvariantCulture)" />
+                        }
+                        @if (Model.Query.Availability is not null and not "all")
+                        {
+                            <input type="hidden" name="dispo" value="@Model.Query.Availability" />
+                        }
+                        <label for="catalogueSort">Trier par</label>
+                        <select id="catalogueSort" name="tri" class="form-select" data-auto-submit>
+                            @foreach (var option in sortOptions)
+                            {
+                                <option value="@option.Value" selected="@(Model.Query.Sort == option.Value)">@option.Label</option>
+                            }
+                        </select>
+                        <noscript><button type="submit" class="button button--secondary">Trier</button></noscript>
+                    </form>
+                </div>
+
+                @if (Model.Chips.Count > 0)
+                {
+                    <ul class="chips" aria-label="Filtres actifs">
+                        @foreach (var chip in Model.Chips)
+                        {
+                            <li>
+                                <a class="chip" href="@chip.Url" rel="nofollow">
+                                    <span>@chip.Label</span>
+                                    <span class="chip__close" aria-hidden="true">×</span>
+                                    <span class="visually-hidden">Retirer ce filtre</span>
+                                </a>
+                            </li>
+                        }
+                        <li><a class="chip chip--clear" href="/boutique">Tout effacer</a></li>
+                    </ul>
+                }
+
+                @if (Model.Products.Count == 0)
+                {
+                    <div class="empty-state">
+                        <div class="empty-state__symbol" aria-hidden="true">N</div>
+                        @if (Model.HasActiveFilters)
+                        {
+                            <h2>Aucune pièce ne correspond à ces filtres.</h2>
+                            <p>Élargissez le prix, changez de famille ou repartez de la collection complète.</p>
+                            <a class="button button--secondary" href="/boutique">Voir toute la collection</a>
+                        }
+                        else
+                        {
+                            <h2>La collection arrive.</h2>
+                            <p>Les premières pièces sont en préparation à l’atelier.</p>
+                            <a class="button button--secondary" asp-controller="Home" asp-action="Index">Retour à l’accueil</a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="product-grid product-grid--catalogue">
+                        @foreach (var product in Model.Products)
+                        {
+                            <article class="product-card">
+                                <a class="product-card__image-link" asp-controller="Boutique" asp-action="Details" asp-route-slug="@product.Slug" aria-label="Voir @product.Name">
+                                    @if (!string.IsNullOrWhiteSpace(product.Image))
+                                    {
+                                        <img class="product-card__image" src="@Url.Content("~/images/" + product.Image)" alt="@product.Name" width="1024" height="1024" loading="lazy" data-image-fallback />
+                                        <div class="image-placeholder is-hidden" role="img" aria-label="Image indisponible pour @product.Name"><span>Image indisponible</span><b>NØVA</b></div>
+                                    }
+                                    else
+                                    {
+                                        <div class="image-placeholder" role="img" aria-label="Aucune image pour @product.Name"><span>Photo à venir</span><b>NØVA</b></div>
+                                    }
+                                    <span class="product-card__open" aria-hidden="true">Voir l’article</span>
+                                </a>
+                                <div class="product-card__body">
+                                    <div class="product-card__topline">
+                                        <span class="product-card__category">@(product.Category?.CategoryName ?? "Sans catégorie")</span>
+                                        @if (product.IsOutOfStock)
+                                        {
+                                            <span class="stock-pill stock-pill--empty"><span aria-hidden="true"></span>Rupture</span>
+                                        }
+                                        else if (product.IsLowStock)
+                                        {
+                                            <span class="stock-pill stock-pill--low"><span aria-hidden="true"></span>@product.QteStock restants</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="stock-pill stock-pill--available"><span aria-hidden="true"></span>En stock</span>
+                                        }
+                                    </div>
+                                    <h2><a asp-controller="Boutique" asp-action="Details" asp-route-slug="@product.Slug">@product.Name</a></h2>
+                                    <div class="product-card__bottom">
+                                        <p class="product-price">@product.Price.ToString("N3", culture) <span>TND</span></p>
+                                        @if (product.IsAvailable)
+                                        {
+                                            <a class="product-card__cart" asp-controller="Panier" asp-action="AddProduct" asp-route-id="@product.ProductId"
+                                               aria-label="Ajouter @product.Name au panier">Ajouter <span aria-hidden="true">＋</span></a>
+                                        }
+                                        else
+                                        {
+                                            <span class="product-card__cart is-disabled">Épuisé</span>
+                                        }
+                                    </div>
+                                </div>
+                            </article>
+                        }
+                    </div>
+
+                    @if (Model.TotalPages > 1)
+                    {
+                        <nav class="pagination" aria-label="Pagination du catalogue">
+                            @if (Model.HasPrevious)
+                            {
+                                <a class="pagination__step" href="@Model.UrlForPage(Model.CurrentPage - 1)" rel="prev">
+                                    <span aria-hidden="true">←</span> Précédent
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="pagination__step is-disabled" aria-disabled="true"><span aria-hidden="true">←</span> Précédent</span>
+                            }
+
+                            <ul class="pagination__pages">
+                                @for (var i = 1; i <= Model.TotalPages; i++)
+                                {
+                                    <li>
+                                        <a class="pagination__page @(i == Model.CurrentPage ? "is-current" : "")"
+                                           href="@Model.UrlForPage(i)"
+                                           aria-current="@(i == Model.CurrentPage ? "page" : null)"
+                                           aria-label="Page @i">@i</a>
+                                    </li>
+                                }
+                            </ul>
+
+                            @if (Model.HasNext)
+                            {
+                                <a class="pagination__step" href="@Model.UrlForPage(Model.CurrentPage + 1)" rel="next">
+                                    Suivant <span aria-hidden="true">→</span>
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="pagination__step is-disabled" aria-disabled="true">Suivant <span aria-hidden="true">→</span></span>
+                            }
+                        </nav>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</section>

@@ -10,6 +10,7 @@
     var isCategoryArea = currentController == "Category";
     var isDashboardArea = currentController == "Home" && currentAction == "Dashboard";
     var isAdminArea = currentController == "Admin";
+    var isShopArea = currentController == "Boutique";
     var isCartArea = currentController == "Panier";
     var isSignedIn = SignInManager.IsSignedIn(User);
     var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
@@ -40,7 +41,7 @@
 
     <header class="nova-header" data-header>
         <div class="nova-header__inner">
-            <a class="nova-brand" asp-controller="Product" asp-action="Index" aria-label="NØVA, catalogue des articles">
+            <a class="nova-brand" href="/boutique" aria-label="NØVA, le catalogue">
                 <span class="nova-brand__mark" aria-hidden="true">N</span>
                 <span>NØVA</span>
             </a>
@@ -62,8 +63,12 @@
             <div class="collapse nova-navigation" id="novaNavigation" data-menu>
                 <nav class="nova-links" aria-label="Navigation principale">
                     <a class="@(isHomeArea ? "is-active" : "")" asp-controller="Home" asp-action="Index" aria-current="@(isHomeArea ? "page" : null)">Vue d’ensemble</a>
-                    <a class="@(isProductArea ? "is-active" : "")" asp-controller="Product" asp-action="Index" aria-current="@(isProductArea ? "page" : null)">Articles</a>
-                    <a class="@(isCategoryArea ? "is-active" : "")" asp-controller="Category" asp-action="Index" aria-current="@(isCategoryArea ? "page" : null)">Catégories</a>
+                    <a class="@(isShopArea ? "is-active" : "")" href="/boutique" aria-current="@(isShopArea ? "page" : null)">Boutique</a>
+                    @if (canManage)
+                    {
+                        <a class="@(isProductArea ? "is-active" : "")" asp-controller="Product" asp-action="Index" aria-current="@(isProductArea ? "page" : null)">Articles</a>
+                        <a class="@(isCategoryArea ? "is-active" : "")" asp-controller="Category" asp-action="Index" aria-current="@(isCategoryArea ? "page" : null)">Catégories</a>
+                    }
                     @if (canManage)
                     {
                         <a class="@(isDashboardArea ? "is-active" : "")" asp-controller="Home" asp-action="Dashboard" aria-current="@(isDashboardArea ? "page" : null)">Tableau de bord</a>
@@ -92,9 +97,10 @@
                         <span class="visually-hidden">Ouvrir la liste des catégories</span>
                     </button>
 
-                    <form class="nova-search" asp-controller="Product" asp-action="Search" method="get" role="search">
+                    <form class="nova-search" action="/boutique" method="get" role="search">
                         <label class="visually-hidden" for="catalogSearch">Rechercher un article ou une catégorie</label>
-                        <input id="catalogSearch" type="search" name="val" value="@(currentAction == "Search" ? Context.Request.Query["val"] : "")" placeholder="Rechercher…" />
+                        <input id="catalogSearch" type="search" name="q" value="@(Context.Request.Query["q"].ToString())" placeholder="Rechercher…"
+                               data-suggest-url="/boutique/suggestions" autocomplete="off" />
                         <button type="submit" aria-label="Lancer la recherche">
                             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.6"></circle><path d="m13 13 4 4"></path></svg>
                         </button>
@@ -161,8 +167,8 @@
 
             <nav class="nova-footer__col" aria-label="Boutique">
                 <h2>Boutique</h2>
-                <a asp-controller="Product" asp-action="Index">Tous les articles</a>
-                <a asp-controller="Category" asp-action="Index">Catégories</a>
+                <a href="/boutique">Tous les articles</a>
+                <a href="/boutique#familles">Familles</a>
                 <a asp-controller="Panier" asp-action="Index">Mon panier</a>
             </nav>
 

@@ -49,9 +49,9 @@
         <nav class="crumbs" aria-label="Fil d’Ariane">
             <a asp-controller="Home" asp-action="Index">Accueil</a>
             <span aria-hidden="true">/</span>
-            <a asp-controller="Product" asp-action="Index">Boutique</a>
+            <a href="/boutique">Boutique</a>
             <span aria-hidden="true">/</span>
-            <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@product.CategoryId">@Model.CategoryName</a>
+            <a href="/boutique?famille=@ProductManagement_DB.Services.SlugHelper.ToSlug(Model.CategoryName)">@Model.CategoryName</a>
             <span aria-hidden="true">/</span>
             <span aria-current="page">@product.Name</span>
         </nav>

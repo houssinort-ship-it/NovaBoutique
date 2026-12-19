@@ -9,7 +9,7 @@
 <div class="promo">
     <div class="promo__inner">
         <span><strong>Livraison offerte</strong> dès @(199) TND d’achat — retrait à l’atelier sous 2 h.</span>
-        <a class="promo__link" asp-controller="Product" asp-action="Index" asp-route-sort="recent">Voir les nouveautés</a>
+        <a class="promo__link" href="/boutique?tri=recent">Voir les nouveautés</a>
     </div>
 </div>
 
@@ -23,10 +23,10 @@
                 et disponibles en stock dans notre atelier de Tunis.
             </p>
             <div class="hero__actions">
-                <a class="button button--primary" asp-controller="Product" asp-action="Index">
+                <a class="button button--primary" href="/boutique">
                     Découvrir la collection <span aria-hidden="true">→</span>
                 </a>
-                <a class="button button--secondary" asp-controller="Category" asp-action="Index">Parcourir par catégorie</a>
+                <a class="button button--secondary" href="/boutique#familles">Parcourir par catégorie</a>
             </div>
             <dl class="hero__figures">
                 <div>
@@ -66,13 +66,13 @@
         <div class="page-shell">
             <div class="section-head">
                 <h2 id="famillesTitre">Nos familles</h2>
-                <a class="section-head__link" asp-controller="Category" asp-action="Index">Toutes les catégories <span aria-hidden="true">↗</span></a>
+                <a class="section-head__link" href="/boutique">Toutes les familles <span aria-hidden="true">↗</span></a>
             </div>
             <ul class="families__grid">
                 @foreach (var famille in Model.Breakdown)
                 {
                     <li>
-                        <a class="family-card" asp-controller="Product" asp-action="Index" asp-route-categoryId="@famille.CategoryId">
+                        <a class="family-card" href="/boutique?famille=@ProductManagement_DB.Services.SlugHelper.ToSlug(famille.CategoryName)">
                             <span class="family-card__media">
                                 @if (!string.IsNullOrWhiteSpace(famille.Image))
                                 {
@@ -97,7 +97,7 @@
         <div class="page-shell">
             <div class="section-head">
                 <h2 id="selectionTitre">Dernières arrivées</h2>
-                <a class="section-head__link" asp-controller="Product" asp-action="Index">Voir tout le catalogue <span aria-hidden="true">→</span></a>
+                <a class="section-head__link" href="/boutique">Voir tout le catalogue <span aria-hidden="true">→</span></a>
             </div>
 
             <div class="product-grid product-grid--four">
