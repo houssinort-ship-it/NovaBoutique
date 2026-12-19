@@ -6,6 +6,13 @@
     var nouveautes = (Model.FeaturedProducts.Count > 0 ? Model.FeaturedProducts : Model.RecentProducts).Take(4).ToList();
 }
 
+<div class="promo">
+    <div class="promo__inner">
+        <span><strong>Livraison offerte</strong> dès @(199) TND d’achat — retrait à l’atelier sous 2 h.</span>
+        <a class="promo__link" asp-controller="Product" asp-action="Index" asp-route-sort="recent">Voir les nouveautés</a>
+    </div>
+</div>
+
 <section class="hero">
     <div class="hero__inner">
         <div class="hero__copy">
@@ -24,15 +31,15 @@
             <dl class="hero__figures">
                 <div>
                     <dt>Références</dt>
-                    <dd>@Model.ProductCount</dd>
+                    <dd data-count="@Model.ProductCount">@Model.ProductCount</dd>
                 </div>
                 <div>
                     <dt>Familles</dt>
-                    <dd>@Model.CategoryCount</dd>
+                    <dd data-count="@Model.CategoryCount">@Model.CategoryCount</dd>
                 </div>
                 <div>
                     <dt>Unités en stock</dt>
-                    <dd>@Model.TotalStockQuantity</dd>
+                    <dd data-count="@Model.TotalStockQuantity">@Model.TotalStockQuantity</dd>
                 </div>
             </dl>
         </div>
@@ -44,9 +51,18 @@
     </div>
 </section>
 
+<div class="trust">
+    <div class="trust__inner">
+        <span>Petites séries</span>
+        <span>Stock vérifié chaque jour</span>
+        <span>Retrait à l’atelier</span>
+        <span>Paiement sécurisé</span>
+    </div>
+</div>
+
 @if (Model.Breakdown.Count > 0)
 {
-    <section class="families" aria-labelledby="famillesTitre">
+    <section class="families reveal" aria-labelledby="famillesTitre">
         <div class="page-shell">
             <div class="section-head">
                 <h2 id="famillesTitre">Nos familles</h2>
@@ -70,7 +86,7 @@
 
 @if (nouveautes.Count > 0)
 {
-    <section class="selection" aria-labelledby="selectionTitre">
+    <section class="selection reveal" aria-labelledby="selectionTitre">
         <div class="page-shell">
             <div class="section-head">
                 <h2 id="selectionTitre">Dernières arrivées</h2>
@@ -130,7 +146,7 @@
     </section>
 }
 
-<section class="atelier">
+<section class="atelier reveal">
     <div class="page-shell atelier__inner">
         <div class="atelier__copy">
             <p class="page-overline">L’ATELIER</p>

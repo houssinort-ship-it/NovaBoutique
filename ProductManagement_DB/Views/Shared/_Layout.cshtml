@@ -24,6 +24,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f3ed" />
     <title>@ViewData["Title"] — NØVA</title>
+    <script>document.documentElement.classList.add('has-js');</script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/ProductManagement_DB.styles.css" asp-append-version="true" />
@@ -43,7 +44,7 @@
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h2l2.2 9.3h8.1l1.9-6.5H6.1"></path><circle cx="8.4" cy="16.2" r="1.2"></circle><circle cx="14.6" cy="16.2" r="1.2"></circle></svg>
                 @if (cartCount > 0)
                 {
-                    <b class="nova-cart__count" aria-hidden="true">@cartCount</b>
+                    <b class="nova-cart__count" data-cart-count aria-hidden="true">@cartCount</b>
                 }
             </a>
 
@@ -98,7 +99,7 @@
                         <span>Panier</span>
                         @if (cartCount > 0)
                         {
-                            <b class="nova-cart__count" aria-hidden="true">@cartCount</b>
+                            <b class="nova-cart__count" data-cart-count aria-hidden="true">@cartCount</b>
                         }
                     </a>
 

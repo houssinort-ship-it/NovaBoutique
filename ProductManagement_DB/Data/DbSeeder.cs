@@ -101,7 +101,10 @@ public static class DbSeeder
         }
     }
 
-    /// <summary>Catalogue d'exemple : uniquement si la base ne contient encore aucun article.</summary>
+    /// <summary>
+    /// Catalogue d'exemple : les catégories et les articles absents sont ajoutés au
+    /// démarrage, sans jamais dupliquer ni écraser une ligne déjà en base.
+    /// </summary>
     private static async Task EnsureCatalogAsync(AppDbContext context, IConfiguration configuration, ILogger logger)
     {
         if (!configuration.GetValue("Seed:DemoCatalog", true))
@@ -109,42 +112,77 @@ public static class DbSeeder
             return;
         }
 
-        if (await context.Products.AnyAsync())
+        var categories = await EnsureCategoriesAsync(context);
+
+        var articles = new (string Name, float Price, int Stock, int Threshold, string Category, string Image)[]
+        {
+            ("Lampe de table Alba", 129.00f, 14, 5, "Éclairage", "lampe-alba.jpg"),
+            ("Suspension Halo noire", 219.50f, 3, 5, "Éclairage", "suspension-halo.jpg"),
+            ("Applique murale Ligne", 89.90f, 0, 4, "Éclairage", "applique-ligne.jpg"),
+            ("Lampe de chevet Silex", 115.00f, 11, 4, "Éclairage", "lampe-silex.jpg"),
+            ("Suspension Colonne laiton", 289.00f, 6, 3, "Éclairage", "suspension-colonne.jpg"),
+            ("Chaise bistrot Copenhague", 189.00f, 22, 6, "Mobilier", "chaise-copenhague.jpg"),
+            ("Table basse Noyer", 549.00f, 2, 3, "Mobilier", "noyer-coffee-table.jpg"),
+            ("Étagère verticale Orme", 329.00f, 7, 3, "Mobilier", "orme-shelf.jpg"),
+            ("Banc d'entrée Chêne", 249.00f, 8, 3, "Mobilier", "banc-chene.jpg"),
+            ("Guéridon Lune frêne", 199.00f, 4, 2, "Mobilier", "gueridon-lune.jpg"),
+            ("Plaid laine Écume", 79.00f, 31, 10, "Textile", "ecume-throw.jpg"),
+            ("Coussin lin Sable", 39.50f, 48, 12, "Textile", "sable-cushion.jpg"),
+            ("Nappe coton Brut", 59.00f, 5, 8, "Textile", "brut-tablecloth.jpg"),
+            ("Coussin velours Ardoise", 45.00f, 26, 8, "Textile", "coussin-ardoise.jpg"),
+            ("Tapis laine Dune", 379.00f, 3, 2, "Textile", "tapis-dune.jpg"),
+            ("Vase grès Minéral", 64.00f, 12, 4, "Accessoires", "mineral-vase.jpg"),
+            ("Miroir rond Atelier", 149.00f, 9, 3, "Accessoires", "atelier-mirror.jpg"),
+            ("Bougie parfumée Figuier", 29.90f, 0, 6, "Accessoires", "figuier-candle.jpg"),
+            ("Bougeoirs Duo laiton", 69.00f, 18, 6, "Accessoires", "bougeoir-duo.jpg"),
+            ("Panier osier Tressé", 54.00f, 15, 5, "Accessoires", "panier-osier.jpg")
+        };
+
+        var connus = await context.Products.Select(p => p.Name).ToListAsync();
+        var presents = new HashSet<string>(connus, StringComparer.OrdinalIgnoreCase);
+
+        var manquants = articles
+            .Where(a => !presents.Contains(a.Name))
+            .Select(a => new Product
+            {
+                Name = a.Name,
+                Price = a.Price,
+                QteStock = a.Stock,
+                StockAlertThreshold = a.Threshold,
+                CategoryId = categories[a.Category].CategoryId,
+                Image = a.Image
+            })
+            .ToList();
+
+        if (manquants.Count == 0)
         {
             return;
         }
 
-        var categories = new[]
+        context.Products.AddRange(manquants);
+        await context.SaveChangesAsync();
+        logger.LogInformation("Catalogue de démonstration complété : {Count} article(s) ajouté(s).", manquants.Count);
+    }
+
+    /// <summary>Crée les catégories manquantes et renvoie l'index nom → catégorie.</summary>
+    private static async Task<Dictionary<string, Category>> EnsureCategoriesAsync(AppDbContext context)
+    {
+        var existantes = await context.Categories.ToListAsync();
+        var index = existantes.ToDictionary(c => c.CategoryName, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var nom in new[] { "Éclairage", "Mobilier", "Textile", "Accessoires" })
         {
-            new Category { CategoryName = "Éclairage" },
-            new Category { CategoryName = "Mobilier" },
-            new Category { CategoryName = "Textile" },
-            new Category { CategoryName = "Accessoires" }
-        };
+            if (index.ContainsKey(nom))
+            {
+                continue;
+            }
 
-        context.Categories.AddRange(categories);
-        await context.SaveChangesAsync();
-
-        var eclairage = categories[0].CategoryId;
-        var mobilier = categories[1].CategoryId;
-        var textile = categories[2].CategoryId;
-        var accessoires = categories[3].CategoryId;
-
-        context.Products.AddRange(
-            new Product { Name = "Lampe de table Alba", Price = 129.00f, QteStock = 14, StockAlertThreshold = 5, CategoryId = eclairage, Image = "lampe-alba.jpg" },
-            new Product { Name = "Suspension Halo noire", Price = 219.50f, QteStock = 3, StockAlertThreshold = 5, CategoryId = eclairage, Image = "suspension-halo.jpg" },
-            new Product { Name = "Applique murale Ligne", Price = 89.90f, QteStock = 0, StockAlertThreshold = 4, CategoryId = eclairage, Image = "applique-ligne.jpg" },
-            new Product { Name = "Chaise bistrot Copenhague", Price = 189.00f, QteStock = 22, StockAlertThreshold = 6, CategoryId = mobilier, Image = "chaise-copenhague.jpg" },
-            new Product { Name = "Table basse Noyer", Price = 549.00f, QteStock = 2, StockAlertThreshold = 3, CategoryId = mobilier, Image = "noyer-coffee-table.jpg" },
-            new Product { Name = "Étagère verticale Orme", Price = 329.00f, QteStock = 7, StockAlertThreshold = 3, CategoryId = mobilier, Image = "orme-shelf.jpg" },
-            new Product { Name = "Plaid laine Écume", Price = 79.00f, QteStock = 31, StockAlertThreshold = 10, CategoryId = textile, Image = "ecume-throw.jpg" },
-            new Product { Name = "Coussin lin Sable", Price = 39.50f, QteStock = 48, StockAlertThreshold = 12, CategoryId = textile, Image = "sable-cushion.jpg" },
-            new Product { Name = "Nappe coton Brut", Price = 59.00f, QteStock = 5, StockAlertThreshold = 8, CategoryId = textile, Image = "brut-tablecloth.jpg" },
-            new Product { Name = "Vase grès Minéral", Price = 64.00f, QteStock = 12, StockAlertThreshold = 4, CategoryId = accessoires, Image = "mineral-vase.jpg" },
-            new Product { Name = "Miroir rond Atelier", Price = 149.00f, QteStock = 9, StockAlertThreshold = 3, CategoryId = accessoires, Image = "atelier-mirror.jpg" },
-            new Product { Name = "Bougie parfumée Figuier", Price = 29.90f, QteStock = 0, StockAlertThreshold = 6, CategoryId = accessoires, Image = "figuier-candle.jpg" });
+            var categorie = new Category { CategoryName = nom };
+            context.Categories.Add(categorie);
+            index[nom] = categorie;
+        }
 
         await context.SaveChangesAsync();
-        logger.LogInformation("Catalogue de démonstration créé (4 catégories, 12 articles).");
+        return index;
     }
 }

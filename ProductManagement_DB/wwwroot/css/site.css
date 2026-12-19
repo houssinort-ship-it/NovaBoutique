@@ -5,11 +5,14 @@
   --ink: #20221f;
   --muted: #73766e;
   --line: #deded5;
-  --accent: #3553c7;
-  --accent-dark: #263d9f;
-  --accent-soft: #e9edfc;
-  --danger: #a43b32;
-  --danger-soft: #f8e9e5;
+  --accent: #b03a2e;
+  --accent-dark: #8a2a21;
+  --accent-soft: #f7e7e3;
+  --danger: #8e2b22;
+  --danger-soft: #f9e6e2;
+  --info: #3553c7;
+  --info-soft: #e9edfc;
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
   --success: #326a4c;
   --success-soft: #e7f1e9;
   --ease-out: cubic-bezier(.23, 1, .32, 1);
@@ -26,8 +29,8 @@ body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
-::selection { background: #cdd6fa; color: #1d2d77; }
-:focus-visible { outline: 3px solid #7890ef; outline-offset: 3px; }
+::selection { background: #f3cfc8; color: #6d2118; }
+:focus-visible { outline: 3px solid #d2715f; outline-offset: 3px; }
 a { color: inherit; text-decoration: none; text-underline-offset: 4px; }
 button, input, select { font: inherit; }
 button { color: inherit; }
@@ -45,7 +48,7 @@ button { color: inherit; }
 .nova-search { width: min(260px, 25vw); height: 42px; display: flex; align-items: center; border: 1px solid #d4d5ce; background: var(--surface); }
 .nova-search input { width: 100%; height: 100%; min-width: 0; padding: 0 12px; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13px; }
 .nova-search input::placeholder { color: #62655d; opacity: 1; }
-.nova-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px #d9e0ff; }
+.nova-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .nova-search button { width: 42px; height: 40px; display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; }
 .nova-search svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .nova-menu-toggle { display: none; }
@@ -149,7 +152,7 @@ h1, h2, p { overflow-wrap: anywhere; }
 .form-control { padding: 11px 13px; }
 .form-control::placeholder { color: #777971; opacity: 1; }
 .form-select { padding: 10px 38px 10px 13px; }
-.form-control:focus, .form-select:focus { border-color: var(--accent); outline: 0; box-shadow: 0 0 0 3px #dce2fc; }
+.form-control:focus, .form-select:focus { border-color: var(--accent); outline: 0; box-shadow: 0 0 0 3px var(--accent-soft); }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .input-suffix { position: relative; }
 .input-suffix .form-control { padding-right: 55px; }
@@ -168,7 +171,7 @@ h1, h2, p { overflow-wrap: anywhere; }
 .upload-control__icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border: 1px solid #c8c9c1; background: var(--surface); color: var(--accent); font-size: 21px; }
 .upload-control__text { font-size: 13px; font-weight: 600; }
 .upload-control > p { margin: 8px 0 0; color: #6c6f67; font-size: 11px; }
-.upload-control:focus-within .upload-control__preview { outline: 3px solid #7890ef; outline-offset: 2px; }
+.upload-control:focus-within .upload-control__preview { outline: 3px solid #d2715f; outline-offset: 2px; }
 .form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 7px; }
 
 .confirm-page .page-shell { padding-top: 42px; }
@@ -672,4 +675,87 @@ h1, h2, p { overflow-wrap: anywhere; }
 @media (max-width: 680px) {
   .nova-cart--compact { display: inline-flex; height: 42px; margin-left: auto; margin-right: 10px; }
   .nova-navigation .nova-cart { display: none; }
+}
+
+/* ==========================================================================
+   Mouvement et états : entrée du hero, apparitions au défilement, menus,
+   messages, retours d'appui. Tout reste sous 300 ms hors entrées de page.
+   ========================================================================== */
+
+@keyframes rise-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pulse-value { 0% { background: var(--accent-soft); } 100% { background: transparent; } }
+@keyframes badge-pop { 0% { transform: scale(.85); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+
+/* Entrée du hero, une seule fois au chargement */
+html.has-js .hero__media { opacity: 0; }
+.is-loaded .hero__media { animation: fade-in 700ms var(--ease-out) both; }
+html.has-js .hero__copy > * { opacity: 0; }
+.is-loaded .hero__copy > * { animation: rise-in 620ms var(--ease-out) both; }
+.is-loaded .hero__copy > *:nth-child(1) { animation-delay: 40ms; }
+.is-loaded .hero__copy > *:nth-child(2) { animation-delay: 110ms; }
+.is-loaded .hero__copy > *:nth-child(3) { animation-delay: 180ms; }
+.is-loaded .hero__copy > *:nth-child(4) { animation-delay: 250ms; }
+.is-loaded .hero__copy > *:nth-child(5) { animation-delay: 320ms; }
+
+/* Apparition douce des sections au défilement (une fois) */
+html.has-js .reveal { opacity: 0; transform: translateY(18px); transition: opacity 560ms var(--ease-out), transform 560ms var(--ease-out); }
+html.has-js .reveal.is-visible { opacity: 1; transform: none; }
+html.has-js .reveal[data-delay="1"] { transition-delay: 70ms; }
+html.has-js .reveal[data-delay="2"] { transition-delay: 140ms; }
+html.has-js .reveal[data-delay="3"] { transition-delay: 210ms; }
+
+/* Menus déroulants : ouverture ancrée sur le déclencheur */
+.nova-dropdown__menu { transform-origin: top left; }
+.nova-dropdown__menu--right { transform-origin: top right; }
+.nova-dropdown__menu.is-closing { transition: opacity 120ms ease, transform 120ms ease; }
+.nova-dropdown__menu { animation: menu-in 170ms var(--ease-out) both; }
+@keyframes menu-in { from { opacity: 0; transform: scale(.96) translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* Retour d'appui sur tous les éléments cliquables */
+.button:active, .product-actions a:active, .table-action:active, .nova-cart:active,
+.nova-menu-toggle:active, .nova-sidebar-toggle:active, .quantity-control__button:active,
+.product-card__cart:active, .pagination__page:active, .nova-dropdown__toggle:active { transform: scale(.97); }
+.product-actions a, .table-action, .nova-cart, .nova-menu-toggle, .nova-sidebar-toggle,
+.quantity-control__button, .product-card__cart, .pagination__page { transition: transform 140ms var(--ease-out), background-color 140ms ease, color 140ms ease, border-color 140ms ease; }
+
+/* Messages : entrée par la droite, sortie en fondu */
+.nova-flash__item { animation: flash-in 280ms var(--ease-out) both; }
+@keyframes flash-in { from { opacity: 0; transform: translateX(14px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* Valeur mise à jour (panier) : léger sursaut */
+.is-updated { animation: pulse-value 620ms ease-out both; }
+.nova-cart__count.is-updated { animation: badge-pop 380ms var(--ease-out) both; }
+
+/* En-tête compact au défilement */
+.nova-header.is-scrolled .nova-header__inner { min-height: 62px; }
+.nova-header__inner { transition: min-height 200ms var(--ease-out); }
+
+/* Lien souligné qui se dessine */
+.nova-footer__col a, .table-action, .section-head__link { position: relative; }
+.nova-footer__col a::after, .section-head__link::after {
+  position: absolute; right: 0; bottom: -2px; left: 0; height: 1px; background: currentColor;
+  content: ''; transform: scaleX(0); transform-origin: left; transition: transform 180ms var(--ease-out);
+}
+.nova-footer__col a:hover::after, .section-head__link:hover::after { transform: scaleX(1); }
+
+/* Bandeau de confiance sous le hero */
+.trust { border-bottom: 1px solid var(--line); background: #f0ede6; }
+.trust__inner { width: min(1320px, calc(100% - 64px)); margin: 0 auto; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 10px 34px; color: #5f625a; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.trust__inner span { display: inline-flex; align-items: center; gap: 8px; }
+.trust__inner span::before { width: 5px; height: 5px; background: var(--accent); content: ''; }
+
+/* Bandeau de mise en avant */
+.promo { border-top: 1px solid #e8cfc9; border-bottom: 1px solid #e8cfc9; background: #fbeeea; }
+.promo__inner { width: min(1320px, calc(100% - 64px)); margin: 0 auto; padding: 13px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; color: #6f2a20; font-size: 12px; font-weight: 600; }
+.promo__inner strong { color: var(--accent-dark); }
+.promo__link { color: #6f2a20; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Prix barré et remise */
+.price-old { margin-left: 8px; color: #8b8e85; font-size: 12px; font-weight: 500; text-decoration: line-through; }
+.price-tag { margin-left: 8px; padding: 2px 7px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.has-js .reveal, html.has-js .hero__copy > *, html.has-js .hero__media { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .nova-dropdown__menu, .nova-flash__item { animation: none !important; }
 }

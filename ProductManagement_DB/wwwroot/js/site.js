@@ -93,6 +93,50 @@
     }
   }
 
+  /* ------------------------------------------- Entrée de page et apparitions */
+  window.requestAnimationFrame(function () {
+    document.documentElement.classList.add('is-loaded');
+  });
+
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Apparition des sections au défilement (une seule fois, sans effet si désactivé)
+  const sections = document.querySelectorAll('.reveal');
+  if (sections.length && 'IntersectionObserver' in window && !prefersReduced) {
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.12 });
+
+    sections.forEach(function (section) { observer.observe(section); });
+  } else {
+    sections.forEach(function (section) { section.classList.add('is-visible'); });
+  }
+
+  // Compteurs : les chiffres montent une seule fois
+  const compteurs = document.querySelectorAll('[data-count]');
+  compteurs.forEach(function (element) {
+    const cible = parseInt(element.getAttribute('data-count'), 10);
+    if (Number.isNaN(cible) || prefersReduced || cible === 0) return;
+
+    const duree = 900;
+    const debut = performance.now();
+    element.textContent = '0';
+
+    const animer = function (maintenant) {
+      const avancement = Math.min((maintenant - debut) / duree, 1);
+      const valeur = Math.round(cible * (1 - Math.pow(1 - avancement, 3)));
+      element.textContent = String(valeur);
+      if (avancement < 1) window.requestAnimationFrame(animer);
+    };
+
+    window.requestAnimationFrame(animer);
+  });
+
   /* ------------------------------------------------------------- Messages flash */
   document.querySelectorAll('[data-flash-close]').forEach(function (button) {
     button.addEventListener('click', function () {

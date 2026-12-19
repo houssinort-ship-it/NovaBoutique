@@ -1,14 +1,14 @@
 /**
  * Panier en AJAX : une unité de plus, une unité de moins, retrait d'une ligne.
- * Les URL et les identifiants HTML (#totalapayer, #quantite_<id>, #total_<id>) sont ceux des vues Panier.
+ * Les totaux sont recalculés côté serveur ; l'affichage est mis à jour sans rechargement.
  */
 (function () {
   'use strict';
 
   var culture = 'fr-TN';
 
-  function formatMontant(value) {
-    var nombre = Number(value || 0);
+  function montant(valeur) {
+    var nombre = Number(valeur || 0);
     try {
       return nombre.toLocaleString(culture, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     } catch (error) {
@@ -16,7 +16,28 @@
     }
   }
 
-  function afficherBandeau(message, estErreur) {
+  function signaler(element, texte) {
+    if (!element) return;
+    element.textContent = texte;
+    element.classList.remove('is-updated');
+    // Force la réexécution de l'animation.
+    void element.offsetWidth;
+    element.classList.add('is-updated');
+  }
+
+  function mettreAJourBadge(quantite) {
+    document.querySelectorAll('[data-cart-count]').forEach(function (badge) {
+      const valeur = Number(quantite || 0);
+      if (valeur > 0) {
+        signaler(badge, String(valeur));
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    });
+  }
+
+  function bandeau(message, estErreur) {
     var zone = document.querySelector('.nova-flash');
     if (!zone) {
       zone = document.createElement('div');
@@ -45,70 +66,102 @@
     }, 5000);
   }
 
-  function mettreAJourLigne(data, id) {
-    $('#totalapayer').text(formatMontant(data.Total));
-    $('#quantite_' + id).text(data.Quatite);
-    $('#rquantite_' + id).text(data.Quatite);
-    $('#total_' + id).text(formatMontant(data.TotalRow));
+  function nombreLignes() {
+    return document.querySelectorAll('.cart-table tbody tr').length;
+  }
+
+  function viderPanierSiNecessaire() {
+    if (nombreLignes() === 0) {
+      window.location.reload();
+    }
+  }
+
+  function retirerLigne(id) {
+    const ligne = document.getElementById('row-' + id);
+    if (!ligne) return;
+
+    ligne.style.transition = 'opacity 180ms ease, transform 180ms var(--ease-out)';
+    ligne.style.opacity = '0';
+    ligne.style.transform = 'translateX(-8px)';
+    window.setTimeout(function () {
+      ligne.remove();
+      viderPanierSiNecessaire();
+    }, 190);
   }
 
   $(document).on('click', '.PlusProducts', function (event) {
     event.preventDefault();
-    var recordtoupdate = $(this).attr('data-id');
+    var id = $(this).attr('data-id');
+    if (id === '') return;
 
-    if (recordtoupdate !== '') {
-      $.post('/Panier/PlusProduct', { id: recordtoupdate }, function (data) {
-        if (Number(data.ct) === 1) {
-          mettreAJourLigne(data, recordtoupdate);
-        } else {
-          if (data.Total !== undefined && data.Quatite !== undefined) {
-            mettreAJourLigne(
-              { Total: data.Total, Quatite: data.Quatite, TotalRow: data.TotalRow },
-              recordtoupdate
-            );
-          }
-          afficherBandeau(data.message || 'Stock maximum atteint pour cet article.', true);
+    $.post('/Panier/PlusProduct', { id: id }, function (data) {
+      if (Number(data.ct) === 1) {
+        signaler(document.getElementById('quantite_' + id), data.Quatite);
+        const totalLigne = document.getElementById('total_' + id);
+        if (totalLigne) signaler(totalLigne, montant(data.TotalRow));
+        const quantiteRelue = document.getElementById('rquantite_' + id);
+        if (quantiteRelue) quantiteRelue.textContent = data.Quatite;
+        signaler(document.getElementById('totalapayer'), montant(data.Total));
+        rafraichirCompteurDepuisServeur();
+      } else {
+        if (data.Total !== undefined) {
+          signaler(document.getElementById('totalapayer'), montant(data.Total));
         }
-      }).fail(function () {
-        afficherBandeau('La mise à jour du panier a échoué. Rechargez la page.', true);
-      });
-    }
+        bandeau(data.message || 'Stock maximum atteint pour cet article.', true);
+      }
+    }).fail(function () {
+      bandeau('La mise à jour du panier a échoué. Rechargez la page.', true);
+    });
   });
 
   $(document).on('click', '.MinProducts', function (event) {
     event.preventDefault();
-    var recordtoupdate = $(this).attr('data-id');
+    var id = $(this).attr('data-id');
+    if (id === '') return;
 
-    if (recordtoupdate !== '') {
-      $.post('/Panier/MinusProduct', { id: recordtoupdate }, function (data) {
-        if (Number(data.ct) === 1) {
-          mettreAJourLigne(data, recordtoupdate);
-        } else {
-          // La dernière unité a été retirée : la ligne disparaît du panier.
-          $('#row-' + recordtoupdate).fadeOut('fast', function () {
-            $(this).remove();
-            window.location.reload();
-          });
-        }
-      }).fail(function () {
-        afficherBandeau('La mise à jour du panier a échoué. Rechargez la page.', true);
-      });
-    }
+    $.post('/Panier/MinusProduct', { id: id }, function (data) {
+      signaler(document.getElementById('totalapayer'), montant(data.Total));
+
+      if (Number(data.ct) === 1) {
+        signaler(document.getElementById('quantite_' + id), data.Quatite);
+        const totalLigne = document.getElementById('total_' + id);
+        if (totalLigne) signaler(totalLigne, montant(data.TotalRow));
+        const quantiteRelue = document.getElementById('rquantite_' + id);
+        if (quantiteRelue) quantiteRelue.textContent = data.Quatite;
+      } else {
+        retirerLigne(id);
+      }
+
+      rafraichirCompteurDepuisServeur();
+    }).fail(function () {
+      bandeau('La mise à jour du panier a échoué. Rechargez la page.', true);
+    });
   });
 
   $(document).on('click', '.RemoveLink', function (event) {
     event.preventDefault();
-    var recordtoupdate = $(this).attr('data-id');
+    var id = $(this).attr('data-id');
+    if (id === '') return;
 
-    if (recordtoupdate !== '') {
-      $.post('/Panier/RemoveProduct', { id: recordtoupdate }, function (data) {
-        $('#row-' + recordtoupdate).fadeOut('fast', function () {
-          $(this).remove();
-          window.location.reload();
-        });
-      }).fail(function () {
-        afficherBandeau('Le retrait de cet article a échoué. Rechargez la page.', true);
-      });
-    }
+    $.post('/Panier/RemoveProduct', { id: id }, function (data) {
+      signaler(document.getElementById('totalapayer'), montant(data.Total));
+      retirerLigne(id);
+      rafraichirCompteurDepuisServeur();
+    }).fail(function () {
+      bandeau('Le retrait de cet article a échoué. Rechargez la page.', true);
+    });
   });
+
+  /* Le nombre d'articles du bandeau reste juste : on additionne les quantités affichées. */
+  function rafraichirCompteurDepuisServeur() {
+    if (!document.querySelector('.cart-table')) return;
+
+    var total = 0;
+    document.querySelectorAll('[id^="quantite_"]').forEach(function (element) {
+      total += parseInt(element.textContent, 10) || 0;
+    });
+    mettreAJourBadge(total);
+  }
+
+  rafraichirCompteurDepuisServeur();
 })();
