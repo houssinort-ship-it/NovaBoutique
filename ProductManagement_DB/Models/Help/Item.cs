@@ -27,7 +27,7 @@ public class Item
 
     public string Description => _product.Name;
 
-    public float UnitPrice => _product.Price;
+    public float UnitPrice => _product.EffectivePrice;
 
     public int categoryId => _product.CategoryId;
 

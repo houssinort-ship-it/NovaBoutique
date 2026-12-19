@@ -52,4 +52,12 @@ public sealed class ConsoleEmailSender : IEmailSender
             email, resetLink);
         return Task.CompletedTask;
     }
+
+    public Task SendNewsletterConfirmationAsync(string email, string confirmLink, string unsubscribeLink, CancellationToken cancellationToken)
+    {
+        logger.LogInformation(
+            "===== E-MAIL NEWSLETTER — DOUBLE OPT-IN (démo) =====\nÀ           : {Email}\nConfirmer   : {Confirm}\nSe désinscrire : {Unsubscribe}\n====================================================",
+            email, confirmLink, unsubscribeLink);
+        return Task.CompletedTask;
+    }
 }

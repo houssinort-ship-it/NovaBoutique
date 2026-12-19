@@ -17,10 +17,10 @@ public sealed record PromoApplication(bool IsApplied, string? Code, float Discou
 public interface IPromoService
 {
     /// <summary>
-    /// Vérifie un code pour un sous-total donné. Un code vide renvoie <see cref="PromoApplication.None"/> ;
-    /// un code invalide renvoie un message d'erreur, un code valide la remise calculée.
+    /// Vérifie un code pour un sous-total et un client donnés : existence, activation, dates,
+    /// minimum d'achat, limite globale et limite par client. Un code vide renvoie <see cref="PromoApplication.None"/>.
     /// </summary>
-    Task<PromoApplication> ValidateAsync(string? code, float subtotal, CancellationToken cancellationToken = default(CancellationToken));
+    Task<PromoApplication> ValidateAsync(string? code, float subtotal, string? userId, CancellationToken cancellationToken);
 }
 
 public sealed class PromoService : IPromoService
@@ -32,7 +32,7 @@ public sealed class PromoService : IPromoService
         this.context = context;
     }
 
-    public async Task<PromoApplication> ValidateAsync(string? code, float subtotal, CancellationToken cancellationToken = default(CancellationToken))
+    public async Task<PromoApplication> ValidateAsync(string? code, float subtotal, string? userId, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(code))
         {
@@ -71,6 +71,32 @@ public sealed class PromoService : IPromoService
         {
             return PromoApplication.Refused(
                 $"Ce code s'applique à partir de {promo.MinOrderAmount:0.###} TND d'achat.");
+        }
+
+        // Limite d'utilisation globale (commandes non annulées utilisant ce code).
+        if (promo.UsageLimit.HasValue)
+        {
+            var used = await context.Orders.CountAsync(
+                o => o.PromoCode != null && o.PromoCode.ToLower() == lookup && o.Status != OrderStatus.Cancelled,
+                cancellationToken);
+
+            if (used >= promo.UsageLimit.Value)
+            {
+                return PromoApplication.Refused("Ce code promo a atteint sa limite d'utilisation.");
+            }
+        }
+
+        // Limite par client.
+        if (promo.PerUserLimit.HasValue && !string.IsNullOrEmpty(userId))
+        {
+            var usedByUser = await context.Orders.CountAsync(
+                o => o.UserId == userId && o.PromoCode != null && o.PromoCode.ToLower() == lookup && o.Status != OrderStatus.Cancelled,
+                cancellationToken);
+
+            if (usedByUser >= promo.PerUserLimit.Value)
+            {
+                return PromoApplication.Refused("Vous avez déjà utilisé ce code le nombre de fois autorisé.");
+            }
         }
 
         var discount = promo.Type == PromoType.Percentage

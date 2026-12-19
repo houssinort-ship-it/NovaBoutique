@@ -202,6 +202,19 @@
                 <p>contact@atelier-nova.tn</p>
                 <p>Du lundi au samedi<br />9h – 18h</p>
             </div>
+
+            <div class="nova-footer__col nova-footer__newsletter">
+                <h2>La lettre NØVA</h2>
+                <p>Nouveautés, séries limitées et conseils d'aménagement, une fois par mois.</p>
+                <form class="newsletter-form" asp-controller="Newsletter" asp-action="Subscribe" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@($"{Context.Request.Path}{Context.Request.QueryString}")" />
+                    <label class="visually-hidden" for="newsletterEmail">Votre adresse e-mail</label>
+                    <input id="newsletterEmail" class="form-control" type="email" name="email" placeholder="vous@exemple.tn" required />
+                    <button class="button button--primary" type="submit">S'inscrire</button>
+                </form>
+                <p class="nova-footer__tiny">Double opt-in : vous recevrez un e-mail de confirmation.</p>
+            </div>
         </div>
 
         <div class="nova-footer__legal">

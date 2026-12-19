@@ -1161,3 +1161,24 @@ html.is-mini-cart-open, body.is-mini-cart-open { overflow: hidden; }
   .reviews__summary { grid-template-columns: 1fr; }
   .account-tiles { grid-template-columns: 1fr; }
 }
+
+/* ------------------------------------------------- Promotions et newsletter */
+.product-price-wrap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.price-old { color: #9a9d93; font-size: 13px; text-decoration: line-through; font-variant-numeric: tabular-nums; }
+.promo-badge { display: inline-flex; align-items: center; padding: 2px 7px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+.fiche__price-row .price-old { font-size: 15px; }
+
+.newsletter-form { display: flex; flex-wrap: wrap; gap: 8px; }
+.newsletter-form .form-control { flex: 1; min-width: 160px; min-height: 44px; }
+.newsletter-form .button { white-space: nowrap; }
+.newsletter-band { margin-top: 20px; padding: 40px 0; background: var(--ink); color: var(--paper); }
+.newsletter-band__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
+.newsletter-band__copy { max-width: 46ch; }
+.newsletter-band__copy h2 { margin: 6px 0 8px; font-size: clamp(24px, 3vw, 34px); letter-spacing: -.04em; color: var(--paper); }
+.newsletter-band__copy p { margin: 0; color: #c9c7bd; }
+.newsletter-band .page-overline { color: #c9a89f; }
+.newsletter-form--band { flex: 1 1 340px; max-width: 460px; }
+.newsletter-form--band .form-control { background: #2c2e2a; border-color: #43463f; color: var(--paper); }
+.newsletter-form--band .form-control::placeholder { color: #9a9d93; }
+.nova-footer__newsletter .newsletter-form { margin-top: 8px; }
+.nova-footer__tiny { margin: 8px 0 0; color: #8b8e84; font-size: 11px; }

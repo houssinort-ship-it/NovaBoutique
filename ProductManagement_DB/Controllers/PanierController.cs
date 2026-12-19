@@ -258,7 +258,7 @@ public class PanierController : Controller
     public async Task<IActionResult> AppliquerCode(string? code, CancellationToken cancellationToken)
     {
         var subtotal = ListeCart.Instance.GetSubTotal();
-        var result = await promoService.ValidateAsync(code, subtotal, cancellationToken);
+        var result = await promoService.ValidateAsync(code, subtotal, userManager.GetUserId(User), cancellationToken);
 
         if (result.IsApplied && result.Code is not null)
         {
@@ -417,7 +417,7 @@ public class PanierController : Controller
         var shipping = CartPricing.ShippingFor(subtotal);
 
         var appliedCode = HttpContext.Session.GetString(PromoSessionKey);
-        var promo = await promoService.ValidateAsync(appliedCode, subtotal, cancellationToken);
+        var promo = await promoService.ValidateAsync(appliedCode, subtotal, userManager.GetUserId(User), cancellationToken);
 
         string? promoMessage = null;
         if (!string.IsNullOrWhiteSpace(appliedCode) && !promo.IsApplied)

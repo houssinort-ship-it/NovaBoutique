@@ -245,7 +245,7 @@ public sealed class ShopService : IShopService
             .Select(p => new ProductSuggestion(
                 p.Name,
                 p.Category?.CategoryName ?? "Sans catégorie",
-                p.Price.ToString("N3", culture) + " TND",
+                p.EffectivePrice.ToString("N3", culture) + " TND",
                 string.IsNullOrWhiteSpace(p.Slug) ? $"/Product/Details/{p.ProductId}" : "/boutique/" + p.Slug))
             .ToList();
     }

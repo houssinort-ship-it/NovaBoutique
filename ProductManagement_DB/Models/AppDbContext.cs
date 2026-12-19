@@ -26,6 +26,7 @@ public class AppDbContext : IdentityDbContext
     public DbSet<WishlistItem> WishlistItems { get; set; } = null!;
     public DbSet<Review> Reviews { get; set; } = null!;
     public DbSet<StockNotification> StockNotifications { get; set; } = null!;
+    public DbSet<NewsletterSubscriber> NewsletterSubscribers { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -40,6 +40,9 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Dimensions)
             .HasMaxLength(120);
 
+        // Prix promotionnel facultatif.
+        builder.Property(p => p.PromoPrice);
+
         // Note moyenne et nombre d'avis : recalculés à partir des avis clients.
         builder.Property(p => p.RatingAverage)
             .HasDefaultValue(0d);

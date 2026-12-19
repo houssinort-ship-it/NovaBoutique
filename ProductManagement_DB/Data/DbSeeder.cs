@@ -42,17 +42,14 @@ public static class DbSeeder
         await EnsureUserAsync(userManager, configuration, logger, "User", UserRole);
         await EnsureCatalogAsync(context, configuration, logger);
         await EnsurePromoCodesAsync(context, logger);
+        await EnsurePromotionsAsync(context, logger);
     }
 
-    /// <summary>Codes promotionnels de démonstration (sans usage limité pour l'instant).</summary>
+    /// <summary>Codes promotionnels de démonstration (ajoutés un par un s'ils manquent).</summary>
     private static async Task EnsurePromoCodesAsync(AppDbContext context, ILogger logger)
     {
-        if (await context.PromoCodes.AnyAsync())
+        var seeds = new[]
         {
-            return;
-        }
-
-        context.PromoCodes.AddRange(
             new PromoCode
             {
                 Code = "NOVA10",
@@ -72,10 +69,54 @@ public static class DbSeeder
                 IsActive = true,
                 StartsAt = DateTime.UtcNow.AddDays(-30),
                 EndsAt = DateTime.UtcNow.AddYears(1)
-            });
+            },
+            new PromoCode
+            {
+                Code = "FIDELITE",
+                Type = PromoType.Percentage,
+                Value = 15f,
+                MinOrderAmount = 200f,
+                UsageLimit = 100,
+                PerUserLimit = 1,
+                IsActive = true,
+                StartsAt = DateTime.UtcNow.AddDays(-30),
+                EndsAt = DateTime.UtcNow.AddYears(1)
+            }
+        };
+
+        var existing = await context.PromoCodes.Select(p => p.Code).ToListAsync();
+        var missing = seeds.Where(seed => !existing.Contains(seed.Code, StringComparer.OrdinalIgnoreCase)).ToList();
+
+        if (missing.Count == 0)
+        {
+            return;
+        }
+
+        context.PromoCodes.AddRange(missing);
+        await context.SaveChangesAsync();
+        logger.LogInformation("Codes promo ajoutés : {Codes}.", string.Join(", ", missing.Select(m => m.Code)));
+    }
+
+    /// <summary>Prix promotionnels de démonstration sur quelques articles (une seule fois).</summary>
+    private static async Task EnsurePromotionsAsync(AppDbContext context, ILogger logger)
+    {
+        var slugs = new[] { "lampadaire-archet-noir", "table-a-manger-orme", "tapis-laine-dune" };
+        var products = await context.Products
+            .Where(p => p.Slug != null && slugs.Contains(p.Slug) && p.PromoPrice == null)
+            .ToListAsync();
+
+        if (products.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var product in products)
+        {
+            product.PromoPrice = MathF.Round(product.Price * 0.8f, 0);
+        }
 
         await context.SaveChangesAsync();
-        logger.LogInformation("Codes promo de démonstration ajoutés (NOVA10, BIENVENUE).");
+        logger.LogInformation("Prix promotionnels appliqués à {Count} article(s).", products.Count);
     }
 
     private static async Task EnsureRolesAsync(RoleManager<IdentityRole> roleManager, ILogger logger)

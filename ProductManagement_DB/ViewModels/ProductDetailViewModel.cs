@@ -38,7 +38,13 @@ public sealed class ProductDetailViewModel
 
     public string CategoryName => Product.Category?.CategoryName ?? "Sans catégorie";
 
-    public string PriceText => Product.Price.ToString("N3", PriceCulture);
+    public string PriceText => Product.EffectivePrice.ToString("N3", PriceCulture);
+
+    public bool IsOnPromo => Product.IsOnPromo;
+
+    public int DiscountPercent => Product.DiscountPercent;
+
+    public string? OriginalPriceText => Product.IsOnPromo ? Product.Price.ToString("N3", PriceCulture) : null;
 
     public bool IsOutOfStock => Product.QteStock <= 0;
 

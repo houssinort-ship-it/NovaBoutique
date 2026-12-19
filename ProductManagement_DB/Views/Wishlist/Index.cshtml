@@ -58,7 +58,14 @@
                             <span class="product-card__category">@(product.Category?.CategoryName ?? "Sans catégorie")</span>
                             <h2><a asp-controller="Boutique" asp-action="Details" asp-route-slug="@product.Slug">@product.Name</a></h2>
                             <div class="product-card__bottom">
-                                <p class="product-price">@product.Price.ToString("N3", culture) <span>TND</span></p>
+                                <div class="product-price-wrap">
+<p class="product-price">@product.EffectivePrice.ToString("N3", culture) <span>TND</span></p>
+@if (product.IsOnPromo)
+{
+<span class="price-old">@product.Price.ToString("N3", culture)</span>
+<span class="promo-badge">-@product.DiscountPercent %</span>
+}
+</div>
                                 @if (product.IsAvailable)
                                 {
                                     <a class="product-card__cart" asp-controller="Panier" asp-action="Ajouter" asp-route-productId="@product.ProductId" asp-route-quantity="1"

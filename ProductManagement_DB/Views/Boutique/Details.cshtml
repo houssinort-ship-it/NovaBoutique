@@ -100,6 +100,11 @@
 
                 <div class="fiche__price-row">
                     <p class="fiche__price">@Model.PriceText <span>TND</span></p>
+                    @if (Model.IsOnPromo)
+                    {
+                        <span class="price-old">@Model.OriginalPriceText TND</span>
+                        <span class="promo-badge">−@Model.DiscountPercent %</span>
+                    }
                     @if (Model.IsOutOfStock)
                     {
                         <span class="stock-pill stock-pill--empty"><span aria-hidden="true"></span>Épuisé</span>
@@ -237,7 +242,14 @@
                                 </div>
                                 <h3><a asp-controller="Boutique" asp-action="Details" asp-route-slug="@item.Slug">@item.Name</a></h3>
                                 <div class="product-card__bottom">
-                                    <p class="product-price">@item.Price.ToString("N3", culture) <span>TND</span></p>
+                                    <div class="product-price-wrap">
+<p class="product-price">@item.EffectivePrice.ToString("N3", culture) <span>TND</span></p>
+@if (item.IsOnPromo)
+{
+<span class="price-old">@item.Price.ToString("N3", culture)</span>
+<span class="promo-badge">-@item.DiscountPercent %</span>
+}
+</div>
                                 </div>
                             </div>
                         </article>
@@ -352,7 +364,14 @@
                             <div class="product-card__body">
                                 <span class="product-card__category">@(item.Category?.CategoryName ?? "Sans catégorie")</span>
                                 <h3><a asp-controller="Boutique" asp-action="Details" asp-route-slug="@item.Slug">@item.Name</a></h3>
-                                <p class="product-price">@item.Price.ToString("N3", culture) <span>TND</span></p>
+                                <div class="product-price-wrap">
+<p class="product-price">@item.EffectivePrice.ToString("N3", culture) <span>TND</span></p>
+@if (item.IsOnPromo)
+{
+<span class="price-old">@item.Price.ToString("N3", culture)</span>
+<span class="promo-badge">-@item.DiscountPercent %</span>
+}
+</div>
                             </div>
                         </article>
                     }

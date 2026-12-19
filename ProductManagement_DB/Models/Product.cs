@@ -55,6 +55,11 @@ public class Product
     [StringLength(120)]
     public string? Dimensions { get; set; }
 
+    /// <summary>Prix promotionnel (facultatif) ; s'il est renseigné et inférieur au prix, il s'applique.</summary>
+    [Range(0, 999999, ErrorMessage = "Le prix promotionnel doit être compris entre 0 et 999999.")]
+    [Display(Name = "Prix promotionnel")]
+    public float? PromoPrice { get; set; }
+
     /// <summary>
     /// Note moyenne affichée sur la fiche et le catalogue (0 tant qu'aucun avis).
     /// Elle est recalculée à partir des avis clients (Phase 5) : le catalogue se contente de la lire.
@@ -90,6 +95,20 @@ public class Product
 
     [NotMapped]
     public bool IsAvailable => QteStock > 0;
+
+    /// <summary>Vrai si un prix promotionnel est actif.</summary>
+    [NotMapped]
+    public bool IsOnPromo => PromoPrice.HasValue && PromoPrice.Value > 0 && PromoPrice.Value < Price;
+
+    /// <summary>Prix réellement facturé (promo si active, sinon prix de base).</summary>
+    [NotMapped]
+    public float EffectivePrice => IsOnPromo ? PromoPrice!.Value : Price;
+
+    /// <summary>Pourcentage de remise arrondi (ex. 20 pour « -20 % »).</summary>
+    [NotMapped]
+    public int DiscountPercent => IsOnPromo && Price > 0
+        ? (int)Math.Round((1 - (PromoPrice!.Value / Price)) * 100, MidpointRounding.AwayFromZero)
+        : 0;
 
     /// <summary>Vrai seulement si au moins un avis a été laissé.</summary>
     [NotMapped]

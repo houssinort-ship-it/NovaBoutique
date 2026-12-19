@@ -134,7 +134,14 @@
                             </div>
                             <h3><a asp-controller="Boutique" asp-action="Details" asp-route-slug="@product.Slug">@product.Name</a></h3>
                             <div class="product-card__bottom">
-                                <p class="product-price">@product.Price.ToString("N3", culture) <span>TND</span></p>
+                                <div class="product-price-wrap">
+<p class="product-price">@product.EffectivePrice.ToString("N3", culture) <span>TND</span></p>
+@if (product.IsOnPromo)
+{
+<span class="price-old">@product.Price.ToString("N3", culture)</span>
+<span class="promo-badge">-@product.DiscountPercent %</span>
+}
+</div>
                                 @if (product.IsAvailable)
                                 {
                                     <a class="product-card__cart" asp-controller="Panier" asp-action="AddProduct" asp-route-id="@product.ProductId"
@@ -179,5 +186,22 @@
             <p class="atelier__panel-value">@Model.TotalStockQuantity unités</p>
             <p class="atelier__panel-foot">Mise à jour en temps réel</p>
         </div>
+    </div>
+</section>
+
+<section class="newsletter-band reveal" aria-labelledby="newsletterTitre">
+    <div class="page-shell newsletter-band__inner">
+        <div class="newsletter-band__copy">
+            <p class="page-overline">LA LETTRE</p>
+            <h2 id="newsletterTitre">Restez dans le secret de l’atelier<span class="heading-period">.</span></h2>
+            <p>Nouveautés, rééditions et ventes privées, réservées à nos abonnés.</p>
+        </div>
+        <form class="newsletter-form newsletter-form--band" asp-controller="Newsletter" asp-action="Subscribe" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="/" />
+            <label class="visually-hidden" for="homeNewsletterEmail">Votre adresse e-mail</label>
+            <input id="homeNewsletterEmail" class="form-control" type="email" name="email" placeholder="vous@exemple.tn" required />
+            <button class="button button--primary" type="submit">S’inscrire</button>
+        </form>
     </div>
 </section>

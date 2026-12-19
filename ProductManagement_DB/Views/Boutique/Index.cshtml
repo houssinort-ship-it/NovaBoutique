@@ -344,7 +344,14 @@
                                         </p>
                                     }
                                     <div class="product-card__bottom">
-                                        <p class="product-price">@product.Price.ToString("N3", culture) <span>TND</span></p>
+                                        <div class="product-price-wrap">
+<p class="product-price">@product.EffectivePrice.ToString("N3", culture) <span>TND</span></p>
+@if (product.IsOnPromo)
+{
+<span class="price-old">@product.Price.ToString("N3", culture)</span>
+<span class="promo-badge">-@product.DiscountPercent %</span>
+}
+</div>
                                         @if (product.IsAvailable)
                                         {
                                             <a class="product-card__cart" asp-controller="Panier" asp-action="AddProduct" asp-route-id="@product.ProductId"

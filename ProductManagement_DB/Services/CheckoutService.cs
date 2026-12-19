@@ -122,7 +122,7 @@ public sealed class CheckoutService : ICheckoutService
                         ProductId = product.ProductId,
                         ProductName = product.Name,
                         Quantity = line.quantite,
-                        Price = product.Price
+                        Price = product.EffectivePrice
                     });
                 }
 
