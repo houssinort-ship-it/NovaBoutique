@@ -69,6 +69,8 @@ builder.Services.AddScoped<ICheckoutService, CheckoutService>();
 builder.Services.AddScoped<IShopService, ShopService>();
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IPromoService, PromoService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IEmailSender, ConsoleEmailSender>();
 builder.Services.AddScoped<CartHydrationFilter>();
 
 // --- Panier ------------------------------------------------------------------------

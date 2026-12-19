@@ -295,7 +295,17 @@ public class PanierController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        var model = BuildOrderViewModel();
+        var user = await userManager.GetUserAsync(User);
+        var cart = await BuildCartViewModelAsync(cancellationToken);
+
+        var model = new OrderViewModel
+        {
+            CustomerName = user?.UserName ?? string.Empty,
+            Email = user?.Email ?? string.Empty,
+            Governorate = "Tunis",
+            PaymentMethod = "CashOnDelivery"
+        };
+        ApplyCartToCheckoutModel(model, cart);
         await EnrichAvailabilityAsync(model, cancellationToken);
         return View(model);
     }
@@ -312,11 +322,12 @@ public class PanierController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        var cart = await BuildCartViewModelAsync(cancellationToken);
+
         if (!ModelState.IsValid)
         {
-            // Les articles et le montant proviennent toujours du panier, jamais du formulaire.
-            model.CartItems = BuildOrderViewModel().CartItems;
-            model.TotalAmount = ListeCart.Instance.GetSubTotal();
+            // Les articles et les montants proviennent toujours du panier, jamais du formulaire.
+            ApplyCartToCheckoutModel(model, cart);
             await EnrichAvailabilityAsync(model, cancellationToken);
             return View(model);
         }
@@ -328,20 +339,26 @@ public class PanierController : Controller
             return RedirectToAction("Login", "Account", new { returnUrl = Url.Action(nameof(Checkout)) });
         }
 
-        var result = await checkoutService.PlaceOrderAsync(
-            customerName: user.UserName ?? user.Email ?? "Client",
-            email: user.Email ?? string.Empty,
-            userId: user.Id,
-            address: model.Address,
-            paymentMethod: model.PaymentMethod,
-            cartLines: ListeCart.Instance.Items.ToList(),
-            cancellationToken: cancellationToken);
+        var request = new CheckoutRequest(
+            CustomerName: model.CustomerName,
+            Phone: NormalizePhone(model.Phone),
+            Email: model.Email,
+            Address: model.Address,
+            City: model.City,
+            Governorate: model.Governorate,
+            Notes: model.Notes,
+            PaymentMethod: model.PaymentMethod,
+            UserId: user.Id,
+            Shipping: cart.Shipping,
+            Discount: cart.Discount,
+            PromoCode: cart.PromoCode);
+
+        var result = await checkoutService.PlaceOrderAsync(request, ListeCart.Instance.Items.ToList(), cancellationToken);
 
         if (!result.Success || result.Order is null)
         {
             ModelState.AddModelError(string.Empty, result.Error ?? "Une erreur est survenue. Veuillez vérifier les informations.");
-            model.CartItems = BuildOrderViewModel().CartItems;
-            model.TotalAmount = ListeCart.Instance.GetSubTotal();
+            ApplyCartToCheckoutModel(model, cart);
             await EnrichAvailabilityAsync(model, cancellationToken);
             return View(model);
         }
@@ -350,8 +367,8 @@ public class PanierController : Controller
         ListeCart.Instance.Clear();
         HttpContext.Session.Remove(PromoSessionKey);
         await cartService.ClearUserCartAsync(user.Id, cancellationToken);
-        logger.LogInformation("Commande {OrderId} validée depuis le panier ({Total} TND).", result.Order.Id, result.Order.TotalAmount);
-        TempData["SuccessMessage"] = "Votre commande a été passée avec succès.";
+        logger.LogInformation("Commande {OrderNumber} validée depuis le panier ({Total} TND).", result.Order.OrderNumber, result.Order.TotalAmount);
+        TempData["SuccessMessage"] = $"Votre commande {result.Order.OrderNumber} a été enregistrée.";
 
         return RedirectToAction(nameof(Confirmation), new { orderId = result.Order.Id });
     }
@@ -437,22 +454,25 @@ public class PanierController : Controller
         freeShipping = vm.FreeShipping
     };
 
-    private OrderViewModel BuildOrderViewModel()
+    /// <summary>Recopie les lignes et montants du panier dans le formulaire (jamais depuis la requête).</summary>
+    private static void ApplyCartToCheckoutModel(OrderViewModel model, PanierViewModel cart)
     {
-        return new OrderViewModel
+        model.CartItems = cart.Items.Select(item => new CartItemViewModel
         {
-            CartItems = ListeCart.Instance.Items
-                .Select(item => new CartItemViewModel
-                {
-                    ProductId = item.ProductId,
-                    ProductName = item.Description,
-                    Quantity = item.quantite,
-                    Price = item.UnitPrice
-                })
-                .ToList(),
-            TotalAmount = ListeCart.Instance.GetSubTotal()
-        };
+            ProductId = item.ProductId,
+            ProductName = item.Description,
+            Quantity = item.quantite,
+            Price = item.UnitPrice
+        }).ToList();
+        model.Subtotal = cart.Total;
+        model.Shipping = cart.Shipping;
+        model.Discount = cart.Discount;
+        model.PromoCode = cart.PromoCode;
+        model.TotalAmount = cart.GrandTotal;
     }
+
+    private static string NormalizePhone(string phone) =>
+        phone.Replace(" ", string.Empty).Replace(".", string.Empty).Replace("-", string.Empty).Trim();
 
     /// <summary>Signale dans le formulaire les lignes dont le stock a changé entre-temps.</summary>
     private async Task EnrichAvailabilityAsync(OrderViewModel model, CancellationToken cancellationToken)

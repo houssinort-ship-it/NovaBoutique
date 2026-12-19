@@ -17,33 +17,82 @@
         <div class="form-heading">
             <p class="page-overline">PASSER LA COMMANDE</p>
             <h1>Finaliser la commande<span class="heading-period">.</span></h1>
-            <p>Vérifiez vos articles et indiquez l’adresse de livraison.</p>
+            <p>Indiquez vos coordonnées et votre adresse de livraison en Tunisie.</p>
         </div>
 
         <div class="checkout-layout">
-            <form asp-action="Checkout" method="post" class="nova-form checkout-form">
+            <form asp-action="Checkout" method="post" class="nova-form checkout-form" novalidate>
                 <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
 
                 <div class="form-field">
+                    <label asp-for="CustomerName">Nom complet</label>
+                    <input asp-for="CustomerName" class="form-control" placeholder="Nom et prénom" autocomplete="name" />
+                    <span asp-validation-for="CustomerName" class="field-error"></span>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-field">
+                        <label asp-for="Phone">Téléphone</label>
+                        <input asp-for="Phone" class="form-control" type="tel" inputmode="tel" placeholder="98 123 456" autocomplete="tel" />
+                        <span asp-validation-for="Phone" class="field-error"></span>
+                    </div>
+                    <div class="form-field">
+                        <label asp-for="Email">E-mail</label>
+                        <input asp-for="Email" class="form-control" type="email" placeholder="vous@exemple.tn" autocomplete="email" />
+                        <span asp-validation-for="Email" class="field-error"></span>
+                    </div>
+                </div>
+
+                <div class="form-field">
                     <label asp-for="Address">Adresse de livraison</label>
-                    <input asp-for="Address" class="form-control" placeholder="Rue, code postal, ville" autocomplete="street-address" />
+                    <input asp-for="Address" class="form-control" placeholder="Rue, numéro, quartier" autocomplete="street-address" />
                     <span asp-validation-for="Address" class="field-error"></span>
                 </div>
 
-                <div class="form-field">
-                    <label asp-for="PaymentMethod">Méthode de paiement</label>
-                    <select asp-for="PaymentMethod" class="form-select">
-                        <option value="CreditCard">Carte de crédit</option>
-                        <option value="Paypal">PayPal</option>
-                        <option value="CashOnDelivery">Paiement à la livraison</option>
-                    </select>
-                    <span asp-validation-for="PaymentMethod" class="field-error"></span>
+                <div class="form-grid-2">
+                    <div class="form-field">
+                        <label asp-for="City">Ville</label>
+                        <input asp-for="City" class="form-control" placeholder="Tunis" autocomplete="address-level2" />
+                        <span asp-validation-for="City" class="field-error"></span>
+                    </div>
+                    <div class="form-field">
+                        <label asp-for="Governorate">Gouvernorat</label>
+                        <select asp-for="Governorate" class="form-select">
+                            @foreach (var governorate in Model.Governorates)
+                            {
+                                <option value="@governorate" selected="@(Model.Governorate == governorate)">@governorate</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Governorate" class="field-error"></span>
+                    </div>
                 </div>
 
                 <div class="form-field">
-                    <span class="form-field__label">Montant total</span>
-                    <p class="form-static"><strong>@Model.TotalAmount.ToString("N2", culture) TND</strong></p>
+                    <label asp-for="Notes">Notes (facultatif)</label>
+                    <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Étage, digicode, précisions de livraison…"></textarea>
+                    <span asp-validation-for="Notes" class="field-error"></span>
                 </div>
+
+                <fieldset class="payment-options">
+                    <legend class="form-field__label">Mode de paiement</legend>
+
+                    <label class="payment-option">
+                        <input type="radio" asp-for="PaymentMethod" value="CashOnDelivery" />
+                        <span class="payment-option__body">
+                            <span class="payment-option__title">Paiement à la livraison</span>
+                            <span class="payment-option__hint">Vous réglez en espèces à la réception, frais de service offerts.</span>
+                        </span>
+                    </label>
+
+                    <label class="payment-option">
+                        <input type="radio" asp-for="PaymentMethod" value="CardDemo" />
+                        <span class="payment-option__body">
+                            <span class="payment-option__title">Carte bancaire <em class="demo-tag">démo</em></span>
+                            <span class="payment-option__hint">Simulation de paiement en ligne : aucune somme n’est réellement débitée.</span>
+                        </span>
+                    </label>
+                    <span asp-validation-for="PaymentMethod" class="field-error"></span>
+                </fieldset>
 
                 <div class="form-actions">
                     <button type="submit" class="button button--primary">Passer la commande</button>
@@ -58,14 +107,28 @@
                     {
                         <li>
                             <span class="checkout-lines__name">@item.ProductName</span>
-                            <span class="checkout-lines__qty">@item.Quantity × @item.Price.ToString("N2", culture) TND</span>
-                            <strong>@item.LineTotal.ToString("N2", culture) TND</strong>
+                            <span class="checkout-lines__qty">@item.Quantity × @item.Price.ToString("N3", culture) TND</span>
+                            <strong>@item.LineTotal.ToString("N3", culture) TND</strong>
                         </li>
                     }
                 </ul>
-                <div class="checkout-aside__total">
-                    <span>Total</span>
-                    <strong>@Model.TotalAmount.ToString("N2", culture) TND</strong>
+                <div class="checkout-aside__totals">
+                    <div class="checkout-aside__row"><span>Sous-total</span><span>@Model.Subtotal.ToString("N3", culture) TND</span></div>
+                    <div class="checkout-aside__row">
+                        <span>Livraison</span>
+                        <span>@(Model.Shipping <= 0 ? "Offerte" : Model.Shipping.ToString("N3", culture) + " TND")</span>
+                    </div>
+                    @if (Model.Discount > 0)
+                    {
+                        <div class="checkout-aside__row checkout-aside__row--discount">
+                            <span>Remise @(Model.PromoCode is null ? "" : $"({Model.PromoCode})")</span>
+                            <span>− @Model.Discount.ToString("N3", culture) TND</span>
+                        </div>
+                    }
+                    <div class="checkout-aside__total">
+                        <span>Total</span>
+                        <strong>@Model.TotalAmount.ToString("N3", culture) TND</strong>
+                    </div>
                 </div>
             </aside>
         </div>

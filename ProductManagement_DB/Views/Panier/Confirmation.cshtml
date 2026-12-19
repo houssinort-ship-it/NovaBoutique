@@ -2,35 +2,46 @@
 @{
     ViewData["Title"] = "Commande confirmée";
     var culture = CultureInfo.GetCultureInfo("fr-TN");
+    var reference = Model.OrderNumber ?? ("NOVA-" + Model.Id.ToString("D6"));
+    var paymentLabel = Model.PaymentMethod switch
+    {
+        "CashOnDelivery" => "Paiement à la livraison",
+        "CardDemo" => "Carte bancaire (démo)",
+        null or "" => "—",
+        _ => Model.PaymentMethod
+    };
 }
 
 <section class="form-page">
     <div class="page-shell page-shell--narrow">
         <div class="status-panel status-panel--success">
-            <p class="page-overline">COMMANDE N° @Model.Id.ToString("D5")</p>
+            <p class="page-overline">COMMANDE @reference</p>
             <h1>Votre commande a été validée<span class="heading-period">.</span></h1>
-            <p>Merci @Model.CustomerName, votre commande a bien été enregistrée.</p>
+            <p>Merci @Model.CustomerName, votre commande a bien été enregistrée. Une confirmation a été préparée pour @Model.Email.</p>
+
+            <p class="status-badge @Model.Status.CssClass()">@Model.Status.Label()</p>
 
             <dl class="order-recap">
+                <div>
+                    <dt>Référence</dt>
+                    <dd><strong>@reference</strong></dd>
+                </div>
                 <div>
                     <dt>Date</dt>
                     <dd>@Model.OrderDate.ToLocalTime().ToString("dd/MM/yyyy · HH:mm", CultureInfo.GetCultureInfo("fr-FR"))</dd>
                 </div>
                 <div>
-                    <dt>Montant total</dt>
-                    <dd><strong>@Model.TotalAmount.ToString("N2", culture) TND</strong></dd>
+                    <dt>Téléphone</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(Model.Phone) ? "—" : Model.Phone)</dd>
                 </div>
                 <div>
-                    <dt>Adresse de livraison</dt>
-                    <dd>@Model.Address</dd>
+                    <dt>Livraison</dt>
+                    <dd>@Model.Address<br />@Model.City — @Model.Governorate</dd>
                 </div>
-                @if (!string.IsNullOrWhiteSpace(Model.PaymentMethod))
-                {
-                    <div>
-                        <dt>Paiement</dt>
-                        <dd>@Model.PaymentMethod</dd>
-                    </div>
-                }
+                <div>
+                    <dt>Paiement</dt>
+                    <dd>@paymentLabel</dd>
+                </div>
             </dl>
 
             <h2 class="order-recap__title">Articles commandés</h2>
@@ -39,15 +50,25 @@
                 {
                     <li>
                         <span class="checkout-lines__name">@item.ProductName</span>
-                        <span class="checkout-lines__qty">@item.Quantity × @item.Price.ToString("N2", culture) TND</span>
-                        <strong>@item.LineTotal.ToString("N2", culture) TND</strong>
+                        <span class="checkout-lines__qty">@item.Quantity × @item.Price.ToString("N3", culture) TND</span>
+                        <strong>@item.LineTotal.ToString("N3", culture) TND</strong>
                     </li>
                 }
             </ul>
 
+            <div class="order-totals">
+                <div><span>Sous-total</span><span>@Model.Subtotal.ToString("N3", culture) TND</span></div>
+                <div><span>Livraison</span><span>@(Model.ShippingFee <= 0 ? "Offerte" : Model.ShippingFee.ToString("N3", culture) + " TND")</span></div>
+                @if (Model.DiscountAmount > 0)
+                {
+                    <div class="order-totals__discount"><span>Remise @(Model.PromoCode is null ? "" : $"({Model.PromoCode})")</span><span>− @Model.DiscountAmount.ToString("N3", culture) TND</span></div>
+                }
+                <div class="order-totals__grand"><span>Total payé</span><strong>@Model.TotalAmount.ToString("N3", culture) TND</strong></div>
+            </div>
+
             <div class="form-actions">
-                <a class="button button--primary" asp-controller="Product" asp-action="Index">Continuer mes achats</a>
-                <a class="button button--secondary" asp-controller="Account" asp-action="Orders">Mes commandes</a>
+                <a class="button button--primary" asp-controller="Boutique" asp-action="Index">Continuer mes achats</a>
+                <a class="button button--secondary" asp-controller="Account" asp-action="OrderDetails" asp-route-id="@Model.Id">Suivre ma commande</a>
             </div>
         </div>
     </div>

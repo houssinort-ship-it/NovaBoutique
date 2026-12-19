@@ -1,0 +1,13 @@
+using ProductManagement_DB.Models;
+
+namespace ProductManagement_DB.Services;
+
+/// <summary>
+/// Envoi des e-mails transactionnels.
+/// En développement, <see cref="ConsoleEmailSender"/> se contente de journaliser le message ;
+/// en production, une implémentation SMTP prendra le relais sans changer les appelants.
+/// </summary>
+public interface IEmailSender
+{
+    Task SendOrderConfirmationAsync(Order order, CancellationToken cancellationToken);
+}

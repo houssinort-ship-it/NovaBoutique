@@ -1,0 +1,107 @@
+@model Order
+@{
+    ViewData["Title"] = "Commande " + (Model.OrderNumber ?? Model.Id.ToString());
+    var culture = CultureInfo.GetCultureInfo("fr-TN");
+    var reference = Model.OrderNumber ?? ("NOVA-" + Model.Id.ToString("D6"));
+    var cancelled = Model.Status == OrderStatus.Cancelled;
+    var currentIndex = Array.IndexOf(OrderStatusInfo.Timeline, Model.Status);
+    var paymentLabel = Model.PaymentMethod switch
+    {
+        "CashOnDelivery" => "Paiement à la livraison",
+        "CardDemo" => "Carte bancaire (démo)",
+        null or "" => "—",
+        _ => Model.PaymentMethod
+    };
+}
+
+<section class="category-page">
+    <div class="page-shell">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            <a asp-action="Orders">Mes commandes</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">@reference</span>
+        </nav>
+
+        <div class="catalog-heading">
+            <div>
+                <p class="page-overline">COMMANDE @reference</p>
+                <h1>Suivi de commande<span class="heading-period">.</span></h1>
+                <p class="page-intro">Passée le @Model.OrderDate.ToLocalTime().ToString("dd MMMM yyyy · HH:mm", CultureInfo.GetCultureInfo("fr-FR")).</p>
+            </div>
+            <span class="status-badge status-badge--lg @Model.Status.CssClass()">@Model.Status.Label()</span>
+        </div>
+
+        <ol class="order-timeline" aria-label="Étapes de la commande">
+            @for (var i = 0; i < OrderStatusInfo.Timeline.Length; i++)
+            {
+                var step = OrderStatusInfo.Timeline[i];
+                var done = !cancelled && i <= currentIndex;
+                var current = !cancelled && i == currentIndex;
+                <li class="order-timeline__step @(done ? "is-done" : "") @(current ? "is-current" : "")">
+                    <span class="order-timeline__dot" aria-hidden="true"></span>
+                    <span class="order-timeline__label">@step.Label()</span>
+                </li>
+            }
+        </ol>
+
+        @if (cancelled)
+        {
+            <p class="order-cancelled" role="status">Cette commande a été annulée et les articles ont été remis en stock.</p>
+        }
+
+        <div class="order-detail">
+            <div class="order-detail__main">
+                <h2 class="order-recap__title">Articles</h2>
+                <ul class="checkout-lines">
+                    @foreach (var item in Model.Items)
+                    {
+                        <li>
+                            <span class="checkout-lines__name">@item.ProductName</span>
+                            <span class="checkout-lines__qty">@item.Quantity × @item.Price.ToString("N3", culture) TND</span>
+                            <strong>@item.LineTotal.ToString("N3", culture) TND</strong>
+                        </li>
+                    }
+                </ul>
+
+                <div class="order-totals">
+                    <div><span>Sous-total</span><span>@Model.Subtotal.ToString("N3", culture) TND</span></div>
+                    <div><span>Livraison</span><span>@(Model.ShippingFee <= 0 ? "Offerte" : Model.ShippingFee.ToString("N3", culture) + " TND")</span></div>
+                    @if (Model.DiscountAmount > 0)
+                    {
+                        <div class="order-totals__discount"><span>Remise @(Model.PromoCode is null ? "" : $"({Model.PromoCode})")</span><span>− @Model.DiscountAmount.ToString("N3", culture) TND</span></div>
+                    }
+                    <div class="order-totals__grand"><span>Total</span><strong>@Model.TotalAmount.ToString("N3", culture) TND</strong></div>
+                </div>
+            </div>
+
+            <aside class="order-detail__aside">
+                <h2 class="order-recap__title">Livraison</h2>
+                <dl class="order-recap">
+                    <div><dt>Destinataire</dt><dd>@Model.CustomerName</dd></div>
+                    <div><dt>Téléphone</dt><dd>@(string.IsNullOrWhiteSpace(Model.Phone) ? "—" : Model.Phone)</dd></div>
+                    <div><dt>Adresse</dt><dd>@Model.Address<br />@Model.City — @Model.Governorate</dd></div>
+                    <div><dt>Paiement</dt><dd>@paymentLabel</dd></div>
+                    @if (!string.IsNullOrWhiteSpace(Model.Notes))
+                    {
+                        <div><dt>Notes</dt><dd>@Model.Notes</dd></div>
+                    }
+                </dl>
+
+                @if (Model.Status == OrderStatus.Pending)
+                {
+                    <form method="post" asp-action="CancelOrder" asp-route-id="@Model.Id" class="order-detail__cancel" data-confirm="Annuler cette commande ? Les articles seront remis en stock.">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="button button--secondary">Annuler la commande</button>
+                    </form>
+                }
+            </aside>
+        </div>
+
+        <div class="form-actions">
+            <a class="button button--secondary" asp-action="Orders">Retour à mes commandes</a>
+            <a class="button button--primary" asp-controller="Boutique" asp-action="Index">Continuer mes achats</a>
+        </div>
+    </div>
+</section>

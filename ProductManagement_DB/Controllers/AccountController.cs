@@ -18,6 +18,7 @@ public class AccountController : Controller
     private readonly SignInManager<IdentityUser> signInManager;
     private readonly IOrderRepository orderRepository;
     private readonly ICartService cartService;
+    private readonly IOrderService orderService;
     private readonly ILogger<AccountController> logger;
     private readonly IConfiguration configuration;
 
@@ -26,6 +27,7 @@ public class AccountController : Controller
         SignInManager<IdentityUser> signInManager,
         IOrderRepository orderRepository,
         ICartService cartService,
+        IOrderService orderService,
         IConfiguration configuration,
         ILogger<AccountController> logger)
     {
@@ -33,6 +35,7 @@ public class AccountController : Controller
         this.signInManager = signInManager;
         this.orderRepository = orderRepository;
         this.cartService = cartService;
+        this.orderService = orderService;
         this.configuration = configuration;
         this.logger = logger;
     }
@@ -190,6 +193,46 @@ public class AccountController : Controller
 
         var orders = await orderRepository.GetByUserAsync(user.Id, cancellationToken);
         return View(orders);
+    }
+
+    /// <summary>Détail d'une commande du client connecté (frise de suivi, annulation).</summary>
+    [HttpGet]
+    [Authorize]
+    public async Task<IActionResult> OrderDetails(int id, CancellationToken cancellationToken)
+    {
+        var userId = userManager.GetUserId(User);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Challenge();
+        }
+
+        var order = await orderService.GetForUserAsync(id, userId, cancellationToken);
+        if (order is null)
+        {
+            return NotFound();
+        }
+
+        return View(order);
+    }
+
+    /// <summary>Annulation d'une commande encore « En attente ».</summary>
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelOrder(int id, CancellationToken cancellationToken)
+    {
+        var userId = userManager.GetUserId(User);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Challenge();
+        }
+
+        var result = await orderService.CancelAsync(id, userId, cancellationToken);
+        TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Success
+            ? "Votre commande a été annulée et les articles ont été remis en stock."
+            : result.Error;
+
+        return RedirectToAction(nameof(OrderDetails), new { id });
     }
 
     private static string TranslateIdentityError(IdentityError error) => error.Code switch
