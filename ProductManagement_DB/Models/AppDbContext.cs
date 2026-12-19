@@ -28,6 +28,7 @@ public class AppDbContext : IdentityDbContext
     public DbSet<StockNotification> StockNotifications { get; set; } = null!;
     public DbSet<NewsletterSubscriber> NewsletterSubscribers { get; set; } = null!;
     public DbSet<AuditLog> AuditLogs { get; set; } = null!;
+    public DbSet<ContactMessage> ContactMessages { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

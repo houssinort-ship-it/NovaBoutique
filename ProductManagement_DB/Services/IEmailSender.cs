@@ -14,4 +14,6 @@ public interface IEmailSender
     Task SendPasswordResetAsync(string email, string resetLink, CancellationToken cancellationToken);
 
     Task SendNewsletterConfirmationAsync(string email, string confirmLink, string unsubscribeLink, CancellationToken cancellationToken);
+
+    Task SendContactMessageAsync(string name, string email, string subject, string message, CancellationToken cancellationToken);
 }

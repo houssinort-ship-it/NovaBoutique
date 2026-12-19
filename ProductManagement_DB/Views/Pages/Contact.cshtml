@@ -1,0 +1,66 @@
+@model ContactFormViewModel
+@{
+    ViewData["Title"] = "Contact";
+}
+
+<section class="form-page">
+    <div class="page-shell">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Contact</span>
+        </nav>
+        <div class="form-heading">
+            <p class="page-overline">CONTACT</p>
+            <h1>Écrivez-nous<span class="heading-period">.</span></h1>
+            <p>Une question sur une pièce, une commande ou un retour ? Nous répondons sous 48 h ouvrées.</p>
+        </div>
+
+        <div class="checkout-layout">
+            <form asp-controller="Pages" asp-action="Contact" method="post" class="nova-form">
+                <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+                <div class="form-grid-2">
+                    <div class="form-field">
+                        <label asp-for="Name">Votre nom</label>
+                        <input asp-for="Name" class="form-control" autocomplete="name" />
+                        <span asp-validation-for="Name" class="field-error"></span>
+                    </div>
+                    <div class="form-field">
+                        <label asp-for="Email">Votre e-mail</label>
+                        <input asp-for="Email" class="form-control" type="email" autocomplete="email" />
+                        <span asp-validation-for="Email" class="field-error"></span>
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label asp-for="Subject">Sujet</label>
+                    <input asp-for="Subject" class="form-control" />
+                    <span asp-validation-for="Subject" class="field-error"></span>
+                </div>
+
+                <div class="form-field">
+                    <label asp-for="Message">Message</label>
+                    <textarea asp-for="Message" class="form-control" rows="6"></textarea>
+                    <span asp-validation-for="Message" class="field-error"></span>
+                </div>
+
+                <button type="submit" class="button button--primary">Envoyer le message</button>
+            </form>
+
+            <aside class="checkout-aside">
+                <h2>L’atelier</h2>
+                <dl class="order-recap">
+                    <div><dt>Adresse</dt><dd>Avenue Habib Bourguiba<br />1000 Tunis, Tunisie</dd></div>
+                    <div><dt>E-mail</dt><dd>contact@atelier-nova.tn</dd></div>
+                    <div><dt>Horaires</dt><dd>Du lundi au samedi<br />9h – 18h</dd></div>
+                </dl>
+                <p class="filters__help">Retrait à l’atelier sur rendez-vous, sans frais.</p>
+            </aside>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

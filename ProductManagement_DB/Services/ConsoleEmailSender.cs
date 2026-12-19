@@ -60,4 +60,12 @@ public sealed class ConsoleEmailSender : IEmailSender
             email, confirmLink, unsubscribeLink);
         return Task.CompletedTask;
     }
+
+    public Task SendContactMessageAsync(string name, string email, string subject, string message, CancellationToken cancellationToken)
+    {
+        logger.LogInformation(
+            "===== MESSAGE DE CONTACT (démo — aucun envoi réel) =====\nDe      : {Name} <{Email}>\nSujet   : {Subject}\nMessage : {Message}\n========================================================",
+            name, email, subject, message);
+        return Task.CompletedTask;
+    }
 }

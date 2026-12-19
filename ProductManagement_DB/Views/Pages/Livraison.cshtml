@@ -1,0 +1,37 @@
+@{
+    ViewData["Title"] = "Livraison et retours";
+}
+
+<section class="form-page">
+    <div class="page-shell page-shell--narrow">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Livraison et retours</span>
+        </nav>
+        <p class="page-overline">EXPÉDITION</p>
+        <h1>Livraison et retours<span class="heading-period">.</span></h1>
+
+        <div class="prose">
+            <h2>Délais et frais</h2>
+            <p>Les commandes sont préparées à l’atelier de Tunis et expédiées sous 48 h ouvrées. La livraison est assurée dans les 24 gouvernorats de Tunisie.</p>
+            <ul class="prose-list">
+                <li><strong>Gratuite</strong> dès 300 TND d’achat.</li>
+                <li><strong>8 TND</strong> pour les commandes inférieures à 300 TND.</li>
+                <li><strong>Retrait à l’atelier</strong> possible, sans frais, sur rendez-vous.</li>
+            </ul>
+
+            <h2>Suivi</h2>
+            <p>Le numéro de commande (format <code>NOVA-AAAA-XXXXXX</code>) et son statut — En attente, Confirmée, Expédiée, Livrée — sont consultables dans « Mes commandes ».</p>
+
+            <h2>Retours</h2>
+            <p>Vous disposez de 30 jours après réception pour retourner un article non utilisé, dans son emballage d’origine. Contactez-nous via le formulaire de contact : nous organisons l’enlèvement et le remboursement.</p>
+            <p>Les pièces sur mesure et les articles personnalisés ne sont pas éligibles au retour.</p>
+        </div>
+
+        <div class="form-actions">
+            <a class="button button--primary" asp-controller="Pages" asp-action="Contact">Demander un retour</a>
+            <a class="button button--secondary" asp-controller="Pages" asp-action="Faq">Voir la FAQ</a>
+        </div>
+    </div>
+</section>

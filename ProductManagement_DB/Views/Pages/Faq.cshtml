@@ -1,0 +1,40 @@
+@{
+    ViewData["Title"] = "FAQ";
+    var faqs = new (string Q, string A)[]
+    {
+        ("Comment suivre ma commande ?", "Rendez-vous dans « Mes commandes » (menu compte). Chaque commande affiche son statut et sa frise de suivi : En attente, Confirmée, Expédiée, Livrée."),
+        ("Quels sont les délais de livraison ?", "Préparation sous 48 h ouvrées à l’atelier de Tunis, puis livraison dans les 24 gouvernorats. Le suivi vous est communiqué par e-mail."),
+        ("La livraison est-elle offerte ?", "Oui dès 300 TND d’achat. En dessous, les frais de port sont de 8 TND. Le retrait à l’atelier est gratuit."),
+        ("Puis-je annuler ma commande ?", "Tant que la commande est « En attente », vous pouvez l’annuler depuis son détail. Les articles sont alors remis en stock."),
+        ("Comment appliquer un code promo ?", "Saisissez le code sur la page du panier, puis « Appliquer ». La remise s’affiche immédiatement avant le paiement."),
+        ("Quels moyens de paiement acceptez-vous ?", "Le paiement à la livraison en espèces. Le paiement par carte est proposé en mode démonstration (aucun débit réel)."),
+        ("Puis-je laisser un avis ?", "Oui, après un achat vérifié. Les avis sont publiés après modération par notre équipe."),
+        ("Comment être prévenu d’un retour en stock ?", "Sur la fiche d’un article épuisé, laissez votre e-mail dans « Me prévenir du retour ».")
+    };
+}
+
+<section class="form-page">
+    <div class="page-shell page-shell--narrow">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">FAQ</span>
+        </nav>
+        <p class="page-overline">QUESTIONS FRÉQUENTES</p>
+        <h1>Questions fréquentes<span class="heading-period">.</span></h1>
+
+        <div class="faq">
+            @foreach (var item in faqs)
+            {
+                <details class="faq__item">
+                    <summary class="faq__question">@item.Q</summary>
+                    <div class="faq__answer"><p>@item.A</p></div>
+                </details>
+            }
+        </div>
+
+        <div class="form-actions">
+            <a class="button button--primary" asp-controller="Pages" asp-action="Contact">Une autre question ?</a>
+        </div>
+    </div>
+</section>

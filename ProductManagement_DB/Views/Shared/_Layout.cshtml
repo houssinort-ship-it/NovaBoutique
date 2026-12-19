@@ -32,6 +32,7 @@
     <meta name="description" content="@metaDescription" />
     @await RenderSectionAsync("Head", required: false)
     <script>document.documentElement.classList.add('has-js');</script>
+    <script>(function(){try{if(localStorage.getItem('nova.theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/ProductManagement_DB.styles.css" asp-append-version="true" />
@@ -175,6 +176,16 @@
                 <a asp-controller="Panier" asp-action="Index">Mon panier</a>
             </nav>
 
+            <nav class="nova-footer__col" aria-label="La maison">
+                <h2>La maison</h2>
+                <a href="/a-propos">À propos</a>
+                <a href="/contact">Contact</a>
+                <a href="/livraison-retours">Livraison &amp; retours</a>
+                <a href="/faq">FAQ</a>
+                <a href="/cgv">CGV</a>
+                <a href="/mentions-legales">Mentions légales</a>
+            </nav>
+
             <nav class="nova-footer__col" aria-label="Compte">
                 <h2>Compte</h2>
                 @if (isSignedIn)
@@ -201,6 +212,11 @@
                 <p>Avenue Habib Bourguiba<br />1000 Tunis, Tunisie</p>
                 <p>contact@atelier-nova.tn</p>
                 <p>Du lundi au samedi<br />9h – 18h</p>
+                <div class="nova-socials" aria-label="Réseaux sociaux">
+                    <a href="https://instagram.com/" rel="noopener noreferrer" target="_blank" aria-label="Instagram">Instagram</a>
+                    <a href="https://pinterest.com/" rel="noopener noreferrer" target="_blank" aria-label="Pinterest">Pinterest</a>
+                    <a href="https://facebook.com/" rel="noopener noreferrer" target="_blank" aria-label="Facebook">Facebook</a>
+                </div>
             </div>
 
             <div class="nova-footer__col nova-footer__newsletter">
@@ -220,8 +236,29 @@
         <div class="nova-footer__legal">
             <span>© @DateTime.Now.Year NØVA — Atelier de mobilier et d’objets</span>
             <span>Prix affichés en dinars tunisiens, taxes comprises.</span>
+            <span class="nova-payments" aria-label="Moyens de paiement">
+                <span class="pay-chip">Paiement à la livraison</span>
+                <span class="pay-chip">Carte bancaire</span>
+                <span class="pay-chip">Espèces</span>
+            </span>
         </div>
     </footer>
+
+    <button type="button" class="back-to-top" data-back-to-top aria-label="Remonter en haut de page" hidden>
+        <span aria-hidden="true">↑</span>
+    </button>
+
+    <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Activer le thème sombre">
+        <span aria-hidden="true">◐</span>
+    </button>
+
+    <div class="cookie-banner" data-cookie-banner role="region" aria-label="Consentement aux cookies" hidden>
+        <p>Nous utilisons des cookies techniques pour le panier et la session. Acceptez-vous aussi les cookies de mesure d'audience&nbsp;?</p>
+        <div class="cookie-banner__actions">
+            <button type="button" class="button button--primary" data-cookie-accept>Accepter</button>
+            <button type="button" class="button button--secondary" data-cookie-refuse>Refuser</button>
+        </div>
+    </div>
 
     <form hidden data-csrf>@Html.AntiForgeryToken()</form>
     <div class="mini-cart-scrim" data-mini-cart-close hidden></div>

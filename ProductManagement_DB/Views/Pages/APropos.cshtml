@@ -1,0 +1,33 @@
+@{
+    ViewData["Title"] = "À propos";
+}
+
+<section class="form-page">
+    <div class="page-shell page-shell--narrow">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">À propos</span>
+        </nav>
+        <p class="page-overline">L’ATELIER NØVA</p>
+        <h1>Des objets choisis pour durer<span class="heading-period">.</span></h1>
+        <p class="page-intro">NØVA est un atelier tunisien de mobilier et d’objets pour la maison, né d’une conviction simple : mieux vaut peu d’objets, bien faits, qui traversent les saisons.</p>
+
+        <div class="prose">
+            <p>Nous dessinons chaque pièce avec sobriété, en privilégiant les matières durables — chêne, lin, laiton, marbre — et des lignes qui ne se démodent pas. Les séries sont volontairement courtes : nous produisons en petites quantités pour maîtriser la qualité et éviter le gaspillage.</p>
+            <p>Notre atelier de Tunis assemble, vérifie et expédie chaque commande. Le stock est suivi en temps réel : lorsqu’une pièce manque, elle est retirée de la vente plutôt que de promettre des délais impossibles.</p>
+            <h2>Nos engagements</h2>
+            <ul class="prose-list">
+                <li><strong>Matières durables</strong> — bois massif, textiles naturels, finitions à l’huile.</li>
+                <li><strong>Petites séries</strong> — production maîtrisée, pas de surstock.</li>
+                <li><strong>Transparence</strong> — prix clairs, disponibilité réelle, livraison sous 48 h.</li>
+                <li><strong>Réparation</strong> — pièces détachées et conseils d’entretien à la demande.</li>
+            </ul>
+        </div>
+
+        <div class="form-actions">
+            <a class="button button--primary" asp-controller="Boutique" asp-action="Index">Découvrir la collection</a>
+            <a class="button button--secondary" asp-controller="Pages" asp-action="Contact">Nous contacter</a>
+        </div>
+    </div>
+</section>

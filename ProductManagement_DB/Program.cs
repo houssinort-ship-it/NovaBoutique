@@ -85,6 +85,15 @@ builder.Services.AddScoped<IOrderExportService, OrderExportService>();
 builder.Services.AddScoped<IEmailSender, ConsoleEmailSender>();
 builder.Services.AddScoped<CartHydrationFilter>();
 
+// --- Compression des réponses et cache de sortie ------------------------------------------
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.MimeTypes = Microsoft.AspNetCore.ResponseCompression.ResponseCompressionDefaults.MimeTypes
+        .Concat(new[] { "application/json", "image/svg+xml", "application/xml" });
+});
+builder.Services.AddOutputCache();
+
 // --- Panier ------------------------------------------------------------------------
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddDistributedMemoryCache();
@@ -118,6 +127,7 @@ ListeCart.Configure(app.Services.GetRequiredService<IHttpContextAccessor>());
 
 // --- Pipeline HTTP -----------------------------------------------------------------------
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseResponseCompression();
 
 if (app.Environment.IsDevelopment())
 {
@@ -136,6 +146,8 @@ app.UseRouting();
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseOutputCache();
 
 app.MapStaticAssets();
 

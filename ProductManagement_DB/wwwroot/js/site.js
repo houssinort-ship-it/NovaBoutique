@@ -551,4 +551,83 @@
       });
     });
   })();
+
+  /* ================================================= Outils de site (UX) */
+  (function () {
+    var themeBtn = document.querySelector('[data-theme-toggle]');
+    function applyTheme(dark) {
+      if (dark) { document.documentElement.setAttribute('data-theme', 'dark'); }
+      else { document.documentElement.removeAttribute('data-theme'); }
+      if (themeBtn) {
+        themeBtn.setAttribute('aria-pressed', String(dark));
+        themeBtn.setAttribute('aria-label', dark ? 'Activer le thème clair' : 'Activer le thème sombre');
+      }
+      try { localStorage.setItem('nova.theme', dark ? 'dark' : 'light'); } catch (e) { }
+    }
+    if (themeBtn) {
+      themeBtn.addEventListener('click', function () {
+        applyTheme(document.documentElement.getAttribute('data-theme') !== 'dark');
+      });
+    }
+
+    var topBtn = document.querySelector('[data-back-to-top]');
+    if (topBtn) {
+      var toggleTop = function () { topBtn.hidden = window.scrollY < 500; };
+      toggleTop();
+      window.addEventListener('scroll', toggleTop, { passive: true });
+      topBtn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    }
+
+    var banner = document.querySelector('[data-cookie-banner]');
+    if (banner) {
+      var choice = null;
+      try { choice = localStorage.getItem('nova.cookie'); } catch (e) { }
+      if (!choice) { window.setTimeout(function () { banner.hidden = false; }, 800); }
+      var decide = function (value) {
+        try { localStorage.setItem('nova.cookie', value); } catch (e) { }
+        banner.hidden = true;
+      };
+      var accept = banner.querySelector('[data-cookie-accept]');
+      var refuse = banner.querySelector('[data-cookie-refuse]');
+      if (accept) accept.addEventListener('click', function () { decide('accepted'); });
+      if (refuse) refuse.addEventListener('click', function () { decide('refused'); });
+    }
+
+    function confirmModal(message, onConfirm) {
+      var overlay = document.createElement('div');
+      overlay.className = 'confirm-overlay';
+      var box = document.createElement('div');
+      box.className = 'confirm-modal';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      var text = document.createElement('p');
+      text.textContent = message;
+      var actions = document.createElement('div');
+      actions.className = 'confirm-modal__actions';
+      var cancel = document.createElement('button');
+      cancel.type = 'button'; cancel.className = 'button button--secondary'; cancel.textContent = 'Annuler';
+      var ok = document.createElement('button');
+      ok.type = 'button'; ok.className = 'button button--primary'; ok.textContent = 'Confirmer';
+      actions.append(cancel, ok);
+      box.append(text, actions);
+      overlay.appendChild(box);
+      document.body.appendChild(overlay);
+      var close = function () { overlay.remove(); };
+      cancel.addEventListener('click', close);
+      overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
+      document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); } });
+      ok.addEventListener('click', function () { close(); onConfirm(); });
+    }
+
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+      form.addEventListener('submit', function (event) {
+        if (form.dataset.confirmed === 'true') return;
+        event.preventDefault();
+        confirmModal(form.getAttribute('data-confirm') || 'Confirmer cette action ?', function () {
+          form.dataset.confirmed = 'true';
+          form.submit();
+        });
+      });
+    });
+  })();
 })();
