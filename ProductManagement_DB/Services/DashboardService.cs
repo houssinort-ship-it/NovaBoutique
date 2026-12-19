@@ -61,6 +61,7 @@ public sealed class DashboardService : IDashboardService
             {
                 c.CategoryId,
                 c.CategoryName,
+                c.Image,
                 ProductCount = c.Products!.Count(),
                 StockQuantity = c.Products.Sum(p => (int?)p.QteStock) ?? 0,
                 StockValue = c.Products.Sum(p => (float?)(p.Price * p.QteStock)) ?? 0f
@@ -74,6 +75,7 @@ public sealed class DashboardService : IDashboardService
             {
                 CategoryId = c.CategoryId,
                 CategoryName = c.CategoryName,
+                Image = c.Image,
                 ProductCount = c.ProductCount,
                 StockQuantity = c.StockQuantity,
                 StockValue = (decimal)c.StockValue,

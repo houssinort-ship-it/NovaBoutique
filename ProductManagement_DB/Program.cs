@@ -66,6 +66,7 @@ builder.Services.AddScoped<IImageStorageService, ImageStorageService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IProductExportService, ProductExportService>();
 builder.Services.AddScoped<ICheckoutService, CheckoutService>();
+builder.Services.AddScoped<IShopService, ShopService>();
 
 // --- Panier ------------------------------------------------------------------------
 builder.Services.AddHttpContextAccessor();

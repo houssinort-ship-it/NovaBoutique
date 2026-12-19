@@ -73,9 +73,16 @@
                 {
                     <li>
                         <a class="family-card" asp-controller="Product" asp-action="Index" asp-route-categoryId="@famille.CategoryId">
-                            <span class="family-card__index">@famille.ProductCount.ToString("D2")</span>
-                            <span class="family-card__name">@famille.CategoryName</span>
-                            <span class="family-card__meta">@famille.ProductCount @(famille.ProductCount == 1 ? "article" : "articles") · @famille.StockQuantity en stock</span>
+                            <span class="family-card__media">
+                                @if (!string.IsNullOrWhiteSpace(famille.Image))
+                                {
+                                    <img src="@Url.Content("~/images/" + famille.Image)" alt="" loading="lazy" width="640" height="480" />
+                                }
+                            </span>
+                            <span class="family-card__body">
+                                <span class="family-card__name">@famille.CategoryName</span>
+                                <span class="family-card__meta">@famille.ProductCount @(famille.ProductCount == 1 ? "article" : "articles") · @famille.StockQuantity en stock</span>
+                            </span>
                         </a>
                     </li>
                 }
@@ -97,7 +104,7 @@
                 @foreach (var product in nouveautes)
                 {
                     <article class="product-card">
-                        <a class="product-card__image-link" asp-controller="Product" asp-action="Details" asp-route-id="@product.ProductId" aria-label="Voir @product.Name">
+                        <a class="product-card__image-link" asp-controller="Boutique" asp-action="Details" asp-route-slug="@product.Slug" aria-label="Voir @product.Name">
                             @if (!string.IsNullOrWhiteSpace(product.Image))
                             {
                                 <img class="product-card__image" src="@Url.Content("~/images/" + product.Image)" alt="@product.Name" width="1024" height="1024" loading="lazy" data-image-fallback />
@@ -125,9 +132,9 @@
                                     <span class="stock-pill stock-pill--available"><span aria-hidden="true"></span>En stock</span>
                                 }
                             </div>
-                            <h3><a asp-controller="Product" asp-action="Details" asp-route-id="@product.ProductId">@product.Name</a></h3>
+                            <h3><a asp-controller="Boutique" asp-action="Details" asp-route-slug="@product.Slug">@product.Name</a></h3>
                             <div class="product-card__bottom">
-                                <p class="product-price">@product.Price.ToString("N2", culture) <span>TND</span></p>
+                                <p class="product-price">@product.Price.ToString("N3", culture) <span>TND</span></p>
                                 @if (product.IsAvailable)
                                 {
                                     <a class="product-card__cart" asp-controller="Panier" asp-action="AddProduct" asp-route-id="@product.ProductId"

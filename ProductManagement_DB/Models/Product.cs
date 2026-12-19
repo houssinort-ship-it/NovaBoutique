@@ -38,6 +38,26 @@ public class Product
     [StringLength(260)]
     public string? Image { get; set; }
 
+    /// <summary>Adresse lisible de la fiche article : /boutique/{slug}.</summary>
+    [Display(Name = "Adresse de la fiche")]
+    [StringLength(160)]
+    public string? Slug { get; set; }
+
+    [Display(Name = "Description")]
+    [StringLength(2000)]
+    public string? Description { get; set; }
+
+    [Display(Name = "Matière")]
+    [StringLength(120)]
+    public string? Material { get; set; }
+
+    [Display(Name = "Dimensions")]
+    [StringLength(120)]
+    public string? Dimensions { get; set; }
+
+    /// <summary>Vues supplémentaires de l'article (la première est la photo principale).</summary>
+    public ICollection<ProductImage> Images { get; set; } = new List<ProductImage>();
+
     /// <summary>Suppression douce : l'article reste en base pour l'audit.</summary>
     public bool IsDeleted { get; set; }
 

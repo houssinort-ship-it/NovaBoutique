@@ -1,0 +1,241 @@
+@model ProductDetailViewModel
+@using System.Globalization
+@using System.Text.Json
+@{
+    var product = Model.Product;
+    var culture = CultureInfo.GetCultureInfo("fr-TN");
+    var main = Model.MainImage;
+    var priceValue = product.Price.ToString("F3", CultureInfo.InvariantCulture);
+    var availability = Model.IsOutOfStock ? "https://schema.org/OutOfStock" : "https://schema.org/InStock";
+
+    var jsonLd = new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "Product",
+        ["name"] = product.Name,
+        ["description"] = Model.Description,
+        ["sku"] = $"NOVA-{product.ProductId:D4}",
+        ["category"] = Model.CategoryName,
+        ["image"] = Model.Gallery.Select(g => Url.Content("~/images/" + g.FileName)).ToList(),
+        ["brand"] = new Dictionary<string, object?> { ["@type"] = "Brand", ["name"] = "NØVA" },
+        ["offers"] = new Dictionary<string, object?>
+        {
+            ["@type"] = "Offer",
+            ["price"] = priceValue,
+            ["priceCurrency"] = "TND",
+            ["availability"] = availability,
+            ["url"] = Model.CanonicalUrl,
+            ["itemCondition"] = "https://schema.org/NewCondition"
+        }
+    };
+}
+
+@section Head {
+    <link rel="canonical" href="@Model.CanonicalUrl" />
+    <meta property="og:type" content="product" />
+    <meta property="og:site_name" content="NØVA" />
+    <meta property="og:title" content="@product.Name — NØVA" />
+    <meta property="og:description" content="@ViewData["MetaDescription"]" />
+    <meta property="og:url" content="@Model.CanonicalUrl" />
+    <meta property="og:image" content="@($"{Context.Request.Scheme}://{Context.Request.Host}{Url.Content("~/images/" + main.FileName)}")" />
+    <meta property="product:price:amount" content="@priceValue" />
+    <meta property="product:price:currency" content="TND" />
+    <meta name="twitter:card" content="summary_large_image" />
+    @Html.Raw("<script type=\"application/ld+json\">" + JsonSerializer.Serialize(jsonLd) + "</script>")
+}
+
+<section class="fiche">
+    <div class="page-shell page-shell--fiche">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            <a asp-controller="Product" asp-action="Index">Boutique</a>
+            <span aria-hidden="true">/</span>
+            <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@product.CategoryId">@Model.CategoryName</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">@product.Name</span>
+        </nav>
+
+        <div class="fiche__layout">
+            <div class="gallery" data-gallery>
+                <div class="gallery__stage" data-zoom-stage>
+                    <img class="gallery__main" src="@Url.Content("~/images/" + main.FileName)" alt="@main.AltText"
+                         width="1024" height="1024" data-zoom-image data-image-fallback />
+                    <div class="image-placeholder image-placeholder--large is-hidden" role="img" aria-label="Image indisponible pour @product.Name"><span>Image indisponible</span><b>NØVA</b></div>
+                    <button type="button" class="gallery__zoom-toggle" data-zoom-toggle
+                            aria-pressed="false" aria-label="Agrandir la photo">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.2"></circle><path d="m12.9 12.9 4 4M9 6.9v4.2M6.9 9h4.2"></path></svg>
+                    </button>
+                </div>
+
+                @if (Model.Gallery.Count > 1)
+                {
+                    <ul class="gallery__thumbs" aria-label="Vues de l’article">
+                        @for (var index = 0; index < Model.Gallery.Count; index++)
+                        {
+                            var view = Model.Gallery[index];
+                            <li>
+                                <button type="button" class="gallery__thumb @(index == 0 ? "is-active" : "")"
+                                        data-gallery-thumb data-src="@Url.Content("~/images/" + view.FileName)" data-alt="@view.AltText"
+                                        aria-pressed="@(index == 0 ? "true" : "false")" aria-label="Voir la vue @(index + 1) de @product.Name">
+                                    <img src="@Url.Content("~/images/" + view.FileName)" alt="" width="160" height="160" loading="lazy" />
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+
+            <div class="fiche__panel">
+                <p class="page-overline">@Model.CategoryName</p>
+                <h1 class="fiche__title">@product.Name</h1>
+
+                <div class="fiche__price-row">
+                    <p class="fiche__price">@Model.PriceText <span>TND</span></p>
+                    @if (Model.IsOutOfStock)
+                    {
+                        <span class="stock-pill stock-pill--empty"><span aria-hidden="true"></span>Épuisé</span>
+                    }
+                    else if (Model.IsLowStock)
+                    {
+                        <span class="stock-pill stock-pill--low"><span aria-hidden="true"></span>@Model.StockLabel</span>
+                    }
+                    else
+                    {
+                        <span class="stock-pill stock-pill--available"><span aria-hidden="true"></span>@Model.StockLabel</span>
+                    }
+                </div>
+
+                <p class="fiche__lead">@Model.Description</p>
+
+                <dl class="fiche__specs">
+                    @if (!string.IsNullOrWhiteSpace(product.Material))
+                    {
+                        <div><dt>Matière</dt><dd>@product.Material</dd></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(product.Dimensions))
+                    {
+                        <div><dt>Dimensions</dt><dd>@product.Dimensions</dd></div>
+                    }
+                    <div><dt>Référence</dt><dd>NOVA-@product.ProductId.ToString("D4")</dd></div>
+                    <div><dt>Livraison</dt><dd>@(Model.IsOutOfStock ? "Réapprovisionnement en cours" : "Sous 48 h en Tunisie")</dd></div>
+                </dl>
+
+                @if (Model.IsOutOfStock)
+                {
+                    <div class="fiche__buy">
+                        <button type="button" class="button button--primary" disabled aria-disabled="true">Épuisé</button>
+                        <p class="fiche__note">Cet article revient bientôt. Écrivez-nous pour être prévenu du retour.</p>
+                    </div>
+                }
+                else
+                {
+                    <form class="fiche__buy" asp-controller="Panier" asp-action="Ajouter" method="post" data-add-form>
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@product.ProductId" />
+                        <input type="hidden" name="slug" value="@product.Slug" />
+
+                        <label class="qty" for="quantite">
+                            <span class="qty__label">Quantité</span>
+                            <span class="qty__control">
+                                <button type="button" class="qty__step" data-qty-down aria-label="Diminuer la quantité">−</button>
+                                <input id="quantite" name="quantity" type="number" inputmode="numeric"
+                                       value="1" min="1" max="@Model.MaxQuantity" step="1"
+                                       aria-describedby="quantiteAide" data-qty-input />
+                                <button type="button" class="qty__step" data-qty-up aria-label="Augmenter la quantité">+</button>
+                            </span>
+                        </label>
+
+                        <button type="submit" class="button button--primary">
+                            Ajouter au panier
+                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"></path></svg>
+                        </button>
+
+                        <p class="fiche__note" id="quantiteAide">
+                            @if (Model.IsLowStock)
+                            {
+                                <span>Plus que @product.QteStock unité(s) disponible(s).</span>
+                            }
+                            else
+                            {
+                                <span>Expédition sous 48 h, retour gratuit pendant 30 jours.</span>
+                            }
+                        </p>
+                    </form>
+                }
+
+                <div class="fiche__share">
+                    <span class="fiche__share-label">Partager</span>
+                    <button type="button" class="share-btn" data-share="native" aria-label="Partager cette fiche">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13.2V3.4m0 0L6.6 6.8M10 3.4l3.4 3.4M4.4 11v4.2a1.4 1.4 0 0 0 1.4 1.4h8.4a1.4 1.4 0 0 0 1.4-1.4V11"></path></svg>
+                        Partager
+                    </button>
+                    <button type="button" class="share-btn" data-share="copy" aria-label="Copier le lien de l’article">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7.4" y="7.4" width="8.6" height="8.6" rx="1.6"></rect><path d="M12.2 7.4V5.6A1.6 1.6 0 0 0 10.6 4H5.6A1.6 1.6 0 0 0 4 5.6v5a1.6 1.6 0 0 0 1.6 1.6h1.8"></path></svg>
+                        Copier le lien
+                    </button>
+                    <a class="share-btn" data-share="email"
+                       href="mailto:?subject=@Uri.EscapeDataString($"NØVA — {product.Name}")&amp;body=@Uri.EscapeDataString($"Je vous partage cet article : {product.Name} — {Model.CanonicalUrl}")">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="5" width="14" height="10" rx="1.6"></rect><path d="m3.4 5.8 6.6 5 6.6-5"></path></svg>
+                        E-mail
+                    </a>
+                    <span class="fiche__share-feedback" role="status" aria-live="polite" data-share-feedback></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Related.Count > 0)
+    {
+        <section class="related" aria-labelledby="relatedTitre">
+            <div class="page-shell">
+                <div class="section-head">
+                    <p class="page-overline">Même famille</p>
+                    <h2 id="relatedTitre">Vous aimerez aussi</h2>
+                </div>
+
+                <div class="product-grid product-grid--four product-grid--related">
+                    @foreach (var item in Model.Related)
+                    {
+                        <article class="product-card">
+                            <a class="product-card__image-link" asp-controller="Boutique" asp-action="Details" asp-route-slug="@item.Slug"
+                               aria-label="Voir @item.Name">
+                                @if (!string.IsNullOrWhiteSpace(item.Image))
+                                {
+                                    <img class="product-card__image" src="@Url.Content("~/images/" + item.Image)" alt="@item.Name"
+                                         loading="lazy" width="1024" height="1024" data-image-fallback />
+                                }
+                            </a>
+                            <div class="product-card__body">
+                                <div class="product-card__topline">
+                                    <span class="product-card__category">@(item.Category?.CategoryName ?? "Sans catégorie")</span>
+                                    @if (item.IsOutOfStock)
+                                    {
+                                        <span class="stock-pill stock-pill--empty"><span aria-hidden="true"></span>Épuisé</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="stock-pill stock-pill--available"><span aria-hidden="true"></span>@item.QteStock en stock</span>
+                                    }
+                                </div>
+                                <h3><a asp-controller="Boutique" asp-action="Details" asp-route-slug="@item.Slug">@item.Name</a></h3>
+                                <div class="product-card__bottom">
+                                    <p class="product-price">@item.Price.ToString("N3", culture) <span>TND</span></p>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+</section>
+
+<dialog class="lightbox" data-lightbox aria-label="Photo agrandie">
+    <button type="button" class="lightbox__close" data-lightbox-close aria-label="Fermer la photo">×</button>
+    <img class="lightbox__image" data-lightbox-image src="@Url.Content("~/images/" + main.FileName)" alt="@main.AltText" />
+</dialog>
+
+@section Scripts {
+    <script src="~/js/fiche.js" asp-append-version="true"></script>
+}

@@ -28,6 +28,24 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Image)
             .HasMaxLength(260);
 
+        builder.Property(p => p.Slug)
+            .HasMaxLength(160);
+
+        builder.Property(p => p.Description)
+            .HasMaxLength(2000);
+
+        builder.Property(p => p.Material)
+            .HasMaxLength(120);
+
+        builder.Property(p => p.Dimensions)
+            .HasMaxLength(120);
+
+        // Adresse de fiche unique ; l'index est filtré pour tolérer les lignes
+        // historiques dont le slug n'a pas encore été calculé.
+        builder.HasIndex(p => p.Slug)
+            .IsUnique()
+            .HasFilter("[Slug] IS NOT NULL");
+
         // Index de recherche (nom, catégorie, prix).
         builder.HasIndex(p => p.Name);
         builder.HasIndex(p => p.CategoryId);

@@ -16,6 +16,12 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
             .IsRequired()
             .HasMaxLength(60);
 
+        builder.Property(c => c.Image)
+            .HasMaxLength(260);
+
+        builder.Property(c => c.Description)
+            .HasMaxLength(400);
+
         builder.HasIndex(c => c.CategoryName).IsUnique();
     }
 }

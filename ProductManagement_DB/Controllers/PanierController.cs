@@ -67,6 +67,44 @@ public class PanierController : Controller
         return View(BuildCartViewModel());
     }
 
+    // POST: Panier/Ajouter — ajout depuis la fiche article avec une quantité choisie.
+    [HttpPost]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Ajouter(int productId, int quantity, string? slug, CancellationToken cancellationToken)
+    {
+        var product = await productRepository.GetByIdAsync(productId, cancellationToken);
+        if (product is null)
+        {
+            TempData["ErrorMessage"] = "Cet article n'existe plus dans le catalogue.";
+            return RedirectToAction("Index", "Product");
+        }
+
+        var retour = string.IsNullOrWhiteSpace(slug)
+            ? Url.Action("Index", "Product")!
+            : Url.Action("Details", "Boutique", new { slug })!;
+
+        if (product.QteStock <= 0)
+        {
+            TempData["ErrorMessage"] = $"« {product.Name} » est épuisé : la commande n'est plus possible.";
+            return Redirect(retour);
+        }
+
+        var demandee = Math.Max(1, quantity);
+        if (demandee > product.QteStock)
+        {
+            TempData["ErrorMessage"] = $"Il ne reste que {product.QteStock} unité(s) de « {product.Name} ».";
+            demandee = product.QteStock;
+        }
+
+        ListeCart.Instance.SetItemQuantity(product, demandee);
+        TempData["SuccessMessage"] = demandee == 1
+            ? $"« {product.Name} » a été ajouté à votre panier."
+            : $"{demandee} × « {product.Name} » ont été ajoutés à votre panier.";
+
+        return RedirectToAction("Index", "Panier");
+    }
+
     // POST: Panier/PlusProduct
     [HttpPost]
     [IgnoreAntiforgeryToken]

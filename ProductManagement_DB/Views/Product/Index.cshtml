@@ -157,7 +157,7 @@
                 @foreach (var product in Model.Products)
                 {
                     <article class="product-card">
-                        <a class="product-card__image-link" asp-action="Details" asp-route-id="@product.ProductId" aria-label="Voir @product.Name">
+                        <a class="product-card__image-link" asp-controller="Boutique" asp-action="Details" asp-route-slug="@product.Slug" aria-label="Voir @product.Name">
                             @if (!string.IsNullOrWhiteSpace(product.Image))
                             {
                                 <img class="product-card__image" src="@Url.Content("~/images/" + product.Image)" alt="@product.Name" loading="lazy" data-image-fallback />
@@ -184,9 +184,9 @@
                                     <span class="stock-pill stock-pill--available"><span aria-hidden="true"></span>@product.QteStock en stock</span>
                                 }
                             </div>
-                            <h2><a asp-action="Details" asp-route-id="@product.ProductId">@product.Name</a></h2>
+                            <h2><a asp-controller="Boutique" asp-action="Details" asp-route-slug="@product.Slug">@product.Name</a></h2>
                             <div class="product-card__bottom">
-                                <p class="product-price">@product.Price.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-TN")) <span>TND</span></p>
+                                <p class="product-price">@product.Price.ToString("N3", System.Globalization.CultureInfo.GetCultureInfo("fr-TN")) <span>TND</span></p>
                                 <div class="product-actions" aria-label="Actions pour @product.Name">
                                     @if (product.IsAvailable)
                                     {

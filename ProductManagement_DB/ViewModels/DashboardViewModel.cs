@@ -13,6 +13,9 @@ public class CategoryBreakdownItem
 
     public decimal StockValue { get; set; }
 
+    /// <summary>Photo éditoriale de la famille, si elle en a une.</summary>
+    public string? Image { get; set; }
+
     /// <summary>Part du nombre d'articles la plus élevée (0-100), pour dessiner les barres.</summary>
     public double Share { get; set; }
 }

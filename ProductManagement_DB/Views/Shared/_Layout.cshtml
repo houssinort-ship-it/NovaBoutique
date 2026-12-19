@@ -23,7 +23,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f3ed" />
+    @{
+        var metaDescription = ViewData["MetaDescription"] as string
+            ?? "NØVA, mobilier et objets pour la maison : éclairage, mobilier, textile et accessoires choisis avec soin.";
+    }
     <title>@ViewData["Title"] — NØVA</title>
+    <meta name="description" content="@metaDescription" />
+    @await RenderSectionAsync("Head", required: false)
     <script>document.documentElement.classList.add('has-js');</script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />

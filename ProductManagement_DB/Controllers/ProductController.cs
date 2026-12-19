@@ -96,6 +96,12 @@ public class ProductController : NovaControllerBase
             return NotFound();
         }
 
+        // La fiche publique vit sur /boutique/{slug} ; l'ancienne adresse y mène toujours.
+        if (!string.IsNullOrWhiteSpace(product.Slug))
+        {
+            return RedirectToAction("Details", "Boutique", new { slug = product.Slug });
+        }
+
         return View(product);
     }
 
@@ -257,6 +263,12 @@ public class ProductController : NovaControllerBase
         if (product is null)
         {
             return NotFound();
+        }
+
+        // La fiche publique vit sur /boutique/{slug} ; l'ancienne adresse y mène toujours.
+        if (!string.IsNullOrWhiteSpace(product.Slug))
+        {
+            return RedirectToAction("Details", "Boutique", new { slug = product.Slug });
         }
 
         return View(product);
