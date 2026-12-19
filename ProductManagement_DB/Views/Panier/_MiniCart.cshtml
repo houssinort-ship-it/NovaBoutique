@@ -1,0 +1,52 @@
+@model PanierViewModel
+@{
+    var culture = CultureInfo.GetCultureInfo("fr-TN");
+}
+
+@if (Model.IsEmpty)
+{
+    <div class="mini-cart__empty">
+        <p>Votre panier est vide.</p>
+        <a class="button button--secondary" asp-controller="Boutique" asp-action="Index">Découvrir la collection</a>
+    </div>
+}
+else
+{
+    <ul class="mini-cart__list">
+        @foreach (var item in Model.Items)
+        {
+            <li class="mini-cart__item">
+                @if (!string.IsNullOrWhiteSpace(item.Prod?.Image))
+                {
+                    <img class="mini-cart__thumb" src="@Url.Content("~/images/" + item.Prod.Image)" alt="" width="56" height="56" loading="lazy" />
+                }
+                else
+                {
+                    <span class="mini-cart__thumb mini-cart__thumb--empty" aria-hidden="true">N</span>
+                }
+                <div class="mini-cart__text">
+                    @if (!string.IsNullOrWhiteSpace(item.Prod?.Slug))
+                    {
+                        <a href="/boutique/@item.Prod.Slug">@item.Description</a>
+                    }
+                    else
+                    {
+                        <span>@item.Description</span>
+                    }
+                    <span class="mini-cart__meta">@item.quantite × @item.UnitPrice.ToString("N3", culture) TND</span>
+                </div>
+                <b class="mini-cart__line">@item.TotalPrice.ToString("N3", culture) TND</b>
+            </li>
+        }
+    </ul>
+
+    <div class="mini-cart__totals">
+        <span>Sous-total</span>
+        <b>@Model.Total.ToString("N3", culture) TND</b>
+    </div>
+
+    <div class="mini-cart__actions">
+        <a class="button button--secondary" asp-controller="Panier" asp-action="Index">Voir le panier</a>
+        <a class="button button--primary" asp-controller="Panier" asp-action="Checkout">Commander</a>
+    </div>
+}

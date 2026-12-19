@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using ProductManagement_DB.Data;
+using ProductManagement_DB.Models.Help;
 using ProductManagement_DB.Models.Repositories;
+using ProductManagement_DB.Services;
 using ProductManagement_DB.ViewModels;
 
 namespace ProductManagement_DB.Controllers;
@@ -15,6 +17,7 @@ public class AccountController : Controller
     private readonly UserManager<IdentityUser> userManager;
     private readonly SignInManager<IdentityUser> signInManager;
     private readonly IOrderRepository orderRepository;
+    private readonly ICartService cartService;
     private readonly ILogger<AccountController> logger;
     private readonly IConfiguration configuration;
 
@@ -22,12 +25,14 @@ public class AccountController : Controller
         UserManager<IdentityUser> userManager,
         SignInManager<IdentityUser> signInManager,
         IOrderRepository orderRepository,
+        ICartService cartService,
         IConfiguration configuration,
         ILogger<AccountController> logger)
     {
         this.userManager = userManager;
         this.signInManager = signInManager;
         this.orderRepository = orderRepository;
+        this.cartService = cartService;
         this.configuration = configuration;
         this.logger = logger;
     }
@@ -66,6 +71,9 @@ public class AccountController : Controller
             // Tout nouvel inscrit dispose du rôle User (consultation + commande).
             await userManager.AddToRoleAsync(user, DbSeeder.UserRole);
             await signInManager.SignInAsync(user, isPersistent: false);
+
+            // Le panier constitué en invité rejoint le compte qui vient d'être créé.
+            await cartService.MergeGuestIntoUserAsync(user.Id);
 
             logger.LogInformation("Nouvel utilisateur inscrit : {Email}.", model.Email);
             TempData["SuccessMessage"] = $"Bienvenue {model.Email} ! Votre compte a été créé.";
@@ -116,6 +124,13 @@ public class AccountController : Controller
         {
             logger.LogInformation("Connexion réussie pour {Email}.", model.Email);
 
+            // Fusion du panier invité (session) dans le panier enregistré du compte.
+            var user = await userManager.FindByEmailAsync(model.Email);
+            if (user is not null)
+            {
+                await cartService.MergeGuestIntoUserAsync(user.Id);
+            }
+
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             {
                 return LocalRedirect(returnUrl);
@@ -142,7 +157,18 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
+        // On fige le panier en base, puis on vide celui de la session pour ne pas
+        // le laisser au visiteur suivant sur le même navigateur.
+        var userId = userManager.GetUserId(User);
+        if (!string.IsNullOrEmpty(userId))
+        {
+            await cartService.SyncAsync(userId);
+        }
+
         await signInManager.SignOutAsync();
+        ListeCart.Instance.Clear();
+        HttpContext.Session.Remove("nova.cart.ready");
+
         TempData["SuccessMessage"] = "Vous êtes déconnecté.";
         return RedirectToAction("Index", "Home");
     }

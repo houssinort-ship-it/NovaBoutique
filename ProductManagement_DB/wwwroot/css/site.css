@@ -949,3 +949,83 @@ html.has-js .reveal[data-delay="3"] { transition-delay: 210ms; }
   .filters { display: none; }
   .filters.is-open { display: grid; }
 }
+
+/* --------------------------------------------------- Panier : tiroir et totaux */
+.mini-cart-scrim { position: fixed; inset: 0; z-index: 120; background: rgba(32, 34, 31, .42); }
+.mini-cart-scrim[hidden] { display: none; }
+.mini-cart { position: fixed; inset: 0 0 0 auto; z-index: 121; width: min(400px, 100%); display: flex; }
+.mini-cart[hidden] { display: none; }
+.mini-cart__panel { width: 100%; height: 100%; display: flex; flex-direction: column; background: var(--paper); box-shadow: -24px 0 60px rgba(32, 34, 31, .18); animation: miniCartIn 220ms var(--ease-out); }
+@keyframes miniCartIn { from { transform: translateX(24px); opacity: .55; } to { transform: translateX(0); opacity: 1; } }
+.mini-cart__head { display: flex; align-items: center; justify-content: space-between; padding: 20px 22px; border-bottom: 1px solid var(--line); }
+.mini-cart__head h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.03em; }
+.mini-cart__close { background: none; border: 0; font-size: 26px; line-height: 1; color: var(--muted); cursor: pointer; }
+.mini-cart__close:hover { color: var(--ink); }
+.mini-cart__body { flex: 1; overflow-y: auto; padding: 16px 22px; display: flex; flex-direction: column; }
+.mini-cart__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.mini-cart__item { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.mini-cart__thumb { width: 56px; height: 56px; object-fit: cover; background: #e9e6dd; }
+.mini-cart__thumb--empty { display: grid; place-items: center; background: var(--ink); color: var(--paper); font-weight: 700; }
+.mini-cart__text { display: grid; gap: 3px; min-width: 0; }
+.mini-cart__text a, .mini-cart__text span { color: var(--ink); font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-cart__text a:hover { color: var(--accent-dark); }
+.mini-cart__meta { color: var(--muted) !important; font-size: 12px !important; font-weight: 500 !important; }
+.mini-cart__line { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mini-cart__totals { margin-top: auto; padding: 16px 0 6px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+.mini-cart__totals b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.mini-cart__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 12px; }
+.mini-cart__actions .button { justify-content: center; }
+.mini-cart__empty { margin: auto; text-align: center; display: grid; gap: 14px; justify-items: center; color: var(--muted); }
+.mini-cart__loading { color: var(--muted); }
+html.is-mini-cart-open, body.is-mini-cart-open { overflow: hidden; }
+
+.cart-summary__lines { display: grid; gap: 8px; }
+.cart-summary__row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; color: #474a42; }
+.cart-summary__row span { font-variant-numeric: tabular-nums; }
+.cart-summary__estimate { color: #8b8e84; font-style: normal; font-size: 12px; }
+.cart-summary__free { color: #2f6b3a; font-weight: 700; }
+.cart-summary__row--discount { color: var(--accent-dark); }
+.cart-summary__code { display: inline-block; margin-left: 6px; padding: 1px 7px; border: 1px solid #d8d5cb; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.cart-summary__row--total { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 16px; color: var(--ink); }
+.cart-summary__row--total #totalapayer { font-size: 22px; font-weight: 700; }
+
+.cart-promo { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.cart-promo__row { display: flex; gap: 8px; margin-top: 8px; }
+.cart-promo__row .form-control { flex: 1; min-height: 44px; }
+.cart-promo__row .button { white-space: nowrap; }
+.cart-promo__remove { margin-top: 8px; }
+.cart-promo__message { margin: 8px 0 0; color: var(--accent-dark); font-size: 13px; }
+.cart-summary__free-hint { margin: 14px 0 0; color: #6f7269; font-size: 13px; }
+.link-button { background: none; border: 0; padding: 0; color: var(--accent-dark); font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline; }
+
+.nova-toast-zone { position: fixed; right: 18px; bottom: 18px; z-index: 130; display: grid; gap: 10px; max-width: min(360px, calc(100vw - 36px)); }
+.nova-toast { display: flex; gap: 10px; align-items: flex-start; padding: 13px 15px; background: var(--surface); border: 1px solid #dfe3d6; box-shadow: 0 16px 34px rgba(32, 34, 31, .16); }
+.nova-toast--error { border-color: #e6c9c4; }
+.nova-toast__icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: var(--paper); font-size: 12px; flex: none; }
+.nova-toast--error .nova-toast__icon { background: var(--accent); }
+.nova-toast p { margin: 0; font-size: 13px; color: var(--ink); }
+
+/* Panier mobile : éviter tout débordement horizontal du tableau et du récapitulatif. */
+@media (max-width: 680px) {
+  .cart-page { overflow-x: clip; }
+  .cart-page .page-shell { max-width: 100%; }
+  .cart-table-wrap { overflow-x: hidden; }
+  .cart-table td { flex-wrap: wrap; min-width: 0; }
+  .cart-line { width: 100%; flex-wrap: wrap; }
+  .cart-line__text { min-width: 0; flex: 1 1 auto; }
+  .cart-line__name, .cart-line__category { overflow-wrap: anywhere; }
+  .cart-summary { gap: 16px; }
+  .cart-summary__row { flex-wrap: wrap; }
+  .cart-promo__row { flex-wrap: wrap; }
+  .cart-promo__row .button { width: 100%; }
+  .catalog-heading h1 { overflow-wrap: break-word; }
+}
+
+@media (max-width: 680px) {
+  html, body { max-width: 100%; overflow-x: hidden; }
+  .cart-page .page-shell { width: calc(100% - 32px); }
+  .cart-table, .cart-table tbody, .cart-table tr, .cart-table td,
+  .cart-summary, .cart-summary__lines, .cart-promo, .cart-promo__row { box-sizing: border-box; max-width: 100%; }
+  .cart-table td.cart-table__number, .cart-table td.cart-table__actions { width: 100%; }
+  .quantity-control { max-width: 100%; }
+}

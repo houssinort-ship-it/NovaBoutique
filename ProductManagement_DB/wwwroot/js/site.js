@@ -336,4 +336,160 @@
       preview.replaceChildren(image, label);
     });
   });
+
+  /* ================================================================ Panier */
+  (function () {
+    const drawer = document.querySelector('[data-mini-cart]');
+    const body = document.querySelector('[data-mini-cart-body]');
+    const scrim = document.querySelector('.mini-cart-scrim');
+
+    function money(value) {
+      const n = Number(value || 0);
+      try {
+        return n.toLocaleString('fr-TN', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+      } catch (error) {
+        return n.toFixed(3);
+      }
+    }
+
+    function toast(message, isError) {
+      if (!message) return;
+      let zone = document.querySelector('.nova-toast-zone');
+      if (!zone) {
+        zone = document.createElement('div');
+        zone.className = 'nova-toast-zone';
+        zone.setAttribute('role', 'status');
+        zone.setAttribute('aria-live', 'polite');
+        document.body.appendChild(zone);
+      }
+
+      const item = document.createElement('div');
+      item.className = 'nova-toast' + (isError ? ' nova-toast--error' : ' nova-toast--success');
+      const icon = document.createElement('span');
+      icon.className = 'nova-toast__icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = isError ? '!' : '✓';
+      const text = document.createElement('p');
+      text.textContent = message;
+      item.append(icon, text);
+      zone.appendChild(item);
+
+      window.setTimeout(function () {
+        item.style.transition = 'opacity 200ms ease, transform 200ms ease';
+        item.style.opacity = '0';
+        item.style.transform = 'translateY(6px)';
+        window.setTimeout(function () { item.remove(); }, 220);
+      }, 4200);
+    }
+
+    window.novaToast = toast;
+
+    function loadDrawer() {
+      if (!body) return;
+      fetch('/Panier/MiniCart', { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+        .then(function (response) { return response.ok ? response.text() : ''; })
+        .then(function (html) { if (html) body.innerHTML = html; })
+        .catch(function () { /* silencieux */ });
+    }
+
+    function openDrawer() {
+      if (!drawer) return;
+      drawer.hidden = false;
+      if (scrim) scrim.hidden = false;
+      document.documentElement.classList.add('is-mini-cart-open');
+      loadDrawer();
+      const closeButton = drawer.querySelector('[data-mini-cart-close]');
+      if (closeButton) closeButton.focus();
+    }
+
+    function closeDrawer() {
+      if (!drawer) return;
+      drawer.hidden = true;
+      if (scrim) scrim.hidden = true;
+      document.documentElement.classList.remove('is-mini-cart-open');
+    }
+
+    function paintBadges(count) {
+      document.querySelectorAll('[data-cart-count]').forEach(function (badge) {
+        if (count > 0) {
+          badge.textContent = String(count);
+          badge.hidden = false;
+        } else {
+          badge.hidden = true;
+        }
+      });
+    }
+
+    function refresh() {
+      return fetch('/Panier/Resume', { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (data) {
+          if (!data) return;
+
+          paintBadges(data.count || 0);
+
+          const subtotal = document.getElementById('cart-subtotal');
+          if (subtotal) subtotal.textContent = money(data.subtotal);
+
+          const shipping = document.getElementById('cart-shipping');
+          if (shipping) shipping.textContent = data.freeShipping ? 'Offerte' : money(data.shipping) + ' TND';
+
+          const discount = document.getElementById('cart-discount');
+          if (discount) discount.textContent = money(data.discount);
+
+          const total = document.getElementById('totalapayer');
+          if (total) total.textContent = money(data.total);
+
+          if (drawer && !drawer.hidden) loadDrawer();
+        })
+        .catch(function () { /* silencieux */ });
+    }
+
+    window.novaCart = { refresh: refresh, open: openDrawer, close: closeDrawer };
+
+    document.querySelectorAll('[data-mini-cart-open]').forEach(function (link) {
+      link.addEventListener('click', function (event) {
+        event.preventDefault();
+        openDrawer();
+      });
+    });
+
+    document.querySelectorAll('[data-mini-cart-close]').forEach(function (button) {
+      button.addEventListener('click', closeDrawer);
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && drawer && !drawer.hidden) closeDrawer();
+    });
+
+    /* Ajout au panier depuis la fiche article, sans rechargement. */
+    document.querySelectorAll('[data-add-form]').forEach(function (form) {
+      form.addEventListener('submit', function (event) {
+        if (!window.fetch || !window.FormData) return;
+
+        event.preventDefault();
+        const payload = new FormData(form);
+
+        fetch('/Panier/AjouterAjax', {
+          method: 'POST',
+          body: payload,
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          credentials: 'same-origin'
+        })
+          .then(function (response) {
+            if (!response.ok) throw new Error('http');
+            return response.json();
+          })
+          .then(function (result) {
+            refresh();
+            if (result && result.ok) {
+              openDrawer();
+            } else if (result && result.message) {
+              toast(result.message, true);
+            }
+          })
+          .catch(function () { form.submit(); });
+      });
+    });
+  })();
 })();

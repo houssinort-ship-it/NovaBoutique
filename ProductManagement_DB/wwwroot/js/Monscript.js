@@ -1,18 +1,17 @@
 /**
  * Panier en AJAX : une unité de plus, une unité de moins, retrait d'une ligne.
- * Les totaux sont recalculés côté serveur ; l'affichage est mis à jour sans rechargement.
+ * Les quantités et totaux de ligne viennent de la réponse ; le récapitulatif
+ * (sous-total, port, remise, total) et le mini-panier sont rafraîchis par `novaCart`.
  */
 (function () {
   'use strict';
 
-  var culture = 'fr-TN';
-
   function montant(valeur) {
     var nombre = Number(valeur || 0);
     try {
-      return nombre.toLocaleString(culture, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return nombre.toLocaleString('fr-TN', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     } catch (error) {
-      return nombre.toFixed(2);
+      return nombre.toFixed(3);
     }
   }
 
@@ -20,50 +19,22 @@
     if (!element) return;
     element.textContent = texte;
     element.classList.remove('is-updated');
-    // Force la réexécution de l'animation.
     void element.offsetWidth;
     element.classList.add('is-updated');
   }
 
-  function mettreAJourBadge(quantite) {
-    document.querySelectorAll('[data-cart-count]').forEach(function (badge) {
-      const valeur = Number(quantite || 0);
-      if (valeur > 0) {
-        signaler(badge, String(valeur));
-        badge.hidden = false;
-      } else {
-        badge.hidden = true;
-      }
-    });
+  function bandeau(message, estErreur) {
+    if (typeof window.novaToast === 'function') {
+      window.novaToast(message, estErreur);
+      return;
+    }
+    window.alert(message);
   }
 
-  function bandeau(message, estErreur) {
-    var zone = document.querySelector('.nova-flash');
-    if (!zone) {
-      zone = document.createElement('div');
-      zone.className = 'nova-flash';
-      zone.setAttribute('role', 'status');
-      var main = document.getElementById('main-content');
-      (main || document.body).prepend(zone);
+  function refreshSummary() {
+    if (window.novaCart && typeof window.novaCart.refresh === 'function') {
+      window.novaCart.refresh();
     }
-
-    var item = document.createElement('div');
-    item.className = 'nova-flash__item' + (estErreur ? ' nova-flash__item--error' : ' nova-flash__item--success');
-    var icone = document.createElement('span');
-    icone.className = 'nova-flash__icon';
-    icone.setAttribute('aria-hidden', 'true');
-    icone.textContent = estErreur ? '!' : '✓';
-    var texte = document.createElement('p');
-    texte.textContent = message;
-    item.appendChild(icone);
-    item.appendChild(texte);
-    zone.prepend(item);
-
-    window.setTimeout(function () {
-      item.style.transition = 'opacity 200ms ease';
-      item.style.opacity = '0';
-      window.setTimeout(function () { item.remove(); }, 220);
-    }, 5000);
   }
 
   function nombreLignes() {
@@ -72,6 +43,7 @@
 
   function viderPanierSiNecessaire() {
     if (nombreLignes() === 0) {
+      // Dernière ligne retirée : on recharge pour afficher l'état « panier vide ».
       window.location.reload();
     }
   }
@@ -101,14 +73,10 @@
         if (totalLigne) signaler(totalLigne, montant(data.TotalRow));
         const quantiteRelue = document.getElementById('rquantite_' + id);
         if (quantiteRelue) quantiteRelue.textContent = data.Quatite;
-        signaler(document.getElementById('totalapayer'), montant(data.Total));
-        rafraichirCompteurDepuisServeur();
       } else {
-        if (data.Total !== undefined) {
-          signaler(document.getElementById('totalapayer'), montant(data.Total));
-        }
-        bandeau(data.message || 'Stock maximum atteint pour cet article.', true);
+        bandeau(data.message || 'Quantité maximale atteinte pour cet article.', true);
       }
+      refreshSummary();
     }).fail(function () {
       bandeau('La mise à jour du panier a échoué. Rechargez la page.', true);
     });
@@ -120,8 +88,6 @@
     if (id === '') return;
 
     $.post('/Panier/MinusProduct', { id: id }, function (data) {
-      signaler(document.getElementById('totalapayer'), montant(data.Total));
-
       if (Number(data.ct) === 1) {
         signaler(document.getElementById('quantite_' + id), data.Quatite);
         const totalLigne = document.getElementById('total_' + id);
@@ -131,8 +97,7 @@
       } else {
         retirerLigne(id);
       }
-
-      rafraichirCompteurDepuisServeur();
+      refreshSummary();
     }).fail(function () {
       bandeau('La mise à jour du panier a échoué. Rechargez la page.', true);
     });
@@ -143,25 +108,11 @@
     var id = $(this).attr('data-id');
     if (id === '') return;
 
-    $.post('/Panier/RemoveProduct', { id: id }, function (data) {
-      signaler(document.getElementById('totalapayer'), montant(data.Total));
+    $.post('/Panier/RemoveProduct', { id: id }, function () {
       retirerLigne(id);
-      rafraichirCompteurDepuisServeur();
+      refreshSummary();
     }).fail(function () {
       bandeau('Le retrait de cet article a échoué. Rechargez la page.', true);
     });
   });
-
-  /* Le nombre d'articles du bandeau reste juste : on additionne les quantités affichées. */
-  function rafraichirCompteurDepuisServeur() {
-    if (!document.querySelector('.cart-table')) return;
-
-    var total = 0;
-    document.querySelectorAll('[id^="quantite_"]').forEach(function (element) {
-      total += parseInt(element.textContent, 10) || 0;
-    });
-    mettreAJourBadge(total);
-  }
-
-  rafraichirCompteurDepuisServeur();
 })();

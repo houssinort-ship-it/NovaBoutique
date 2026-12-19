@@ -41,6 +41,41 @@ public static class DbSeeder
         await EnsureUserAsync(userManager, configuration, logger, "Manager", ManagerRole);
         await EnsureUserAsync(userManager, configuration, logger, "User", UserRole);
         await EnsureCatalogAsync(context, configuration, logger);
+        await EnsurePromoCodesAsync(context, logger);
+    }
+
+    /// <summary>Codes promotionnels de démonstration (sans usage limité pour l'instant).</summary>
+    private static async Task EnsurePromoCodesAsync(AppDbContext context, ILogger logger)
+    {
+        if (await context.PromoCodes.AnyAsync())
+        {
+            return;
+        }
+
+        context.PromoCodes.AddRange(
+            new PromoCode
+            {
+                Code = "NOVA10",
+                Type = PromoType.Percentage,
+                Value = 10f,
+                MinOrderAmount = 100f,
+                IsActive = true,
+                StartsAt = DateTime.UtcNow.AddDays(-30),
+                EndsAt = DateTime.UtcNow.AddYears(1)
+            },
+            new PromoCode
+            {
+                Code = "BIENVENUE",
+                Type = PromoType.FixedAmount,
+                Value = 20f,
+                MinOrderAmount = 150f,
+                IsActive = true,
+                StartsAt = DateTime.UtcNow.AddDays(-30),
+                EndsAt = DateTime.UtcNow.AddYears(1)
+            });
+
+        await context.SaveChangesAsync();
+        logger.LogInformation("Codes promo de démonstration ajoutés (NOVA10, BIENVENUE).");
     }
 
     private static async Task EnsureRolesAsync(RoleManager<IdentityRole> roleManager, ILogger logger)

@@ -67,6 +67,9 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IProductExportService, ProductExportService>();
 builder.Services.AddScoped<ICheckoutService, CheckoutService>();
 builder.Services.AddScoped<IShopService, ShopService>();
+builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<IPromoService, PromoService>();
+builder.Services.AddScoped<CartHydrationFilter>();
 
 // --- Panier ------------------------------------------------------------------------
 builder.Services.AddHttpContextAccessor();
@@ -84,6 +87,9 @@ builder.Services
     {
         // Protection globale contre les requêtes forgées sur toutes les actions POST.
         options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
+
+        // Recharge le panier enregistré d'un utilisateur connecté (nouvel appareil, session expirée).
+        options.Filters.AddService<CartHydrationFilter>();
     })
     .AddJsonOptions(options =>
     {

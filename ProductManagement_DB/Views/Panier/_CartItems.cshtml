@@ -22,7 +22,7 @@
                         <div class="cart-line">
                             @if (!string.IsNullOrWhiteSpace(item.Prod?.Image))
                             {
-                                <img class="cart-line__image" src="@Url.Content("~/images/" + item.Prod.Image)" alt="" loading="lazy" data-image-fallback />
+                                <img class="cart-line__image" src="@Url.Content("~/images/" + item.Prod.Image)" alt="" loading="lazy" width="76" height="76" data-image-fallback />
                                 <div class="image-placeholder image-placeholder--thumb is-hidden" aria-hidden="true"><b>NØVA</b></div>
                             }
                             else
@@ -30,12 +30,19 @@
                                 <div class="image-placeholder image-placeholder--thumb" aria-hidden="true"><b>NØVA</b></div>
                             }
                             <div class="cart-line__text">
-                                <a class="cart-line__name" asp-controller="Product" asp-action="Details" asp-route-id="@item.ProductId">@item.Description</a>
+                                @if (!string.IsNullOrWhiteSpace(item.Prod?.Slug))
+                                {
+                                    <a class="cart-line__name" asp-controller="Boutique" asp-action="Details" asp-route-slug="@item.Prod.Slug">@item.Description</a>
+                                }
+                                else
+                                {
+                                    <a class="cart-line__name" asp-controller="Product" asp-action="Details" asp-route-id="@item.ProductId">@item.Description</a>
+                                }
                                 <span class="cart-line__category">@(item.category?.CategoryName ?? "Sans catégorie")</span>
                             </div>
                         </div>
                     </td>
-                    <td class="cart-table__number">@item.UnitPrice.ToString("N2", culture) TND</td>
+                    <td class="cart-table__number">@item.UnitPrice.ToString("N3", culture) TND</td>
                     <td>
                         <div class="quantity-control">
                             <button type="button" class="quantity-control__button MinProducts" data-id="@item.ProductId"
@@ -47,7 +54,7 @@
                     </td>
                     <td class="cart-table__number">
                         <span id="rquantite_@item.ProductId" class="visually-hidden">@item.quantite</span>
-                        <strong id="total_@item.ProductId">@item.TotalPrice.ToString("N2", culture)</strong> TND
+                        <strong id="total_@item.ProductId">@item.TotalPrice.ToString("N3", culture)</strong> TND
                     </td>
                     <td class="cart-table__actions">
                         <a href="#" class="RemoveLink table-action table-action--danger" data-id="@item.ProductId"
@@ -60,10 +67,73 @@
 </div>
 
 <div class="cart-summary">
-    <p class="cart-summary__label">Prix total à payer</p>
-    <p class="cart-summary__total"><span id="totalapayer">@Model.Total.ToString("N2", culture)</span> TND</p>
+    <div class="cart-summary__lines">
+        <div class="cart-summary__row">
+            <span>Sous-total</span>
+            <span><b id="cart-subtotal">@Model.Total.ToString("N3", culture)</b> TND</span>
+        </div>
+        <div class="cart-summary__row">
+            <span>Livraison <em class="cart-summary__estimate">(estimation)</em></span>
+            @if (Model.FreeShipping)
+            {
+                <span class="cart-summary__free" id="cart-shipping">Offerte</span>
+            }
+            else
+            {
+                <span><b id="cart-shipping">@Model.Shipping.ToString("N3", culture)</b> TND</span>
+            }
+        </div>
+        @if (Model.PromoApplied)
+        {
+            <div class="cart-summary__row cart-summary__row--discount" id="cart-discount-row">
+                <span>Remise <span class="cart-summary__code">@Model.PromoCode</span></span>
+                <span>− <b id="cart-discount">@Model.Discount.ToString("N3", culture)</b> TND</span>
+            </div>
+        }
+        <div class="cart-summary__row cart-summary__row--total">
+            <span>Total à payer</span>
+            <span><span id="totalapayer">@Model.GrandTotal.ToString("N3", culture)</span> TND</span>
+        </div>
+    </div>
+
+    <div class="cart-promo">
+        <form class="cart-promo__form" method="post" asp-controller="Panier" asp-action="AppliquerCode">
+            @Html.AntiForgeryToken()
+            <label class="cart-summary__label" for="promoCode">Code promo</label>
+            <div class="cart-promo__row">
+                <input id="promoCode" class="form-control" type="text" name="code" placeholder="NOVA10"
+                       autocomplete="off" value="@(Model.PromoApplied ? Model.PromoCode : null)" />
+                <button class="button button--secondary" type="submit">Appliquer</button>
+            </div>
+        </form>
+
+        @if (Model.PromoApplied)
+        {
+            <form method="post" asp-controller="Panier" asp-action="RetirerCode" class="cart-promo__remove">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="link-button">Retirer le code</button>
+            </form>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.PromoMessage))
+        {
+            <p class="cart-promo__message" role="alert">@Model.PromoMessage</p>
+        }
+    </div>
+
+    <p class="cart-summary__free-hint">
+        @if (Model.FreeShipping)
+        {
+            <span>Livraison offerte : votre commande dépasse @Model.FreeShippingThreshold.ToString("N0", culture) TND.</span>
+        }
+        else
+        {
+            <span>Plus que @Model.RemainingForFreeShipping.ToString("N3", culture) TND pour la livraison offerte.</span>
+        }
+    </p>
+
     <div class="cart-summary__actions">
-        <a class="button button--secondary" asp-controller="Product" asp-action="Index">Continuer mes achats</a>
+        <a class="button button--secondary" asp-controller="Boutique" asp-action="Index">Continuer mes achats</a>
         <a class="button button--primary" asp-controller="Panier" asp-action="Checkout">Commander <span aria-hidden="true">→</span></a>
     </div>
 </div>

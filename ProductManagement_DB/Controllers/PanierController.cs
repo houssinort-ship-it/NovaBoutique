@@ -11,14 +11,19 @@ namespace ProductManagement_DB.Controllers;
 
 /// <summary>
 /// Panier et passage de commande.
-/// Les actions renvoient du JSON au format attendu par <c>Monscript.js</c>
-/// (<c>ct</c>, <c>Total</c>, <c>Quatite</c>, <c>TotalRow</c>).
+/// Les réponses AJAX historiques respectent le format attendu par <c>Monscript.js</c>
+/// (<c>ct</c>, <c>Quatite</c>, <c>TotalRow</c>) et ajoutent un récapitulatif normalisé
+/// (sous-total, port, remise, total) pour la page panier et le mini-panier.
 /// </summary>
 public class PanierController : Controller
 {
+    private const string PromoSessionKey = "nova.promo";
+
     private readonly IProductRepository productRepository;
     private readonly IOrderRepository orderRepository;
     private readonly ICheckoutService checkoutService;
+    private readonly ICartService cartService;
+    private readonly IPromoService promoService;
     private readonly UserManager<IdentityUser> userManager;
     private readonly ILogger<PanierController> logger;
 
@@ -26,21 +31,41 @@ public class PanierController : Controller
         IProductRepository productRepository,
         IOrderRepository orderRepository,
         ICheckoutService checkoutService,
+        ICartService cartService,
+        IPromoService promoService,
         UserManager<IdentityUser> userManager,
         ILogger<PanierController> logger)
     {
         this.productRepository = productRepository;
         this.orderRepository = orderRepository;
         this.checkoutService = checkoutService;
+        this.cartService = cartService;
+        this.promoService = promoService;
         this.userManager = userManager;
         this.logger = logger;
     }
 
+    private bool IsAuthenticated => User.Identity?.IsAuthenticated == true;
+
     // GET: Panier
     [HttpGet]
-    public IActionResult Index()
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        return View(BuildCartViewModel());
+        return View(await BuildCartViewModelAsync(cancellationToken));
+    }
+
+    // GET: Panier/MiniCart — contenu du tiroir du panier.
+    [HttpGet]
+    public async Task<IActionResult> MiniCart(CancellationToken cancellationToken)
+    {
+        return PartialView("_MiniCart", await BuildCartViewModelAsync(cancellationToken));
+    }
+
+    // GET: Panier/Resume — récapitulatif JSON (compteur, port, remise, total).
+    [HttpGet]
+    public async Task<IActionResult> Resume(CancellationToken cancellationToken)
+    {
+        return Json(SummaryJson(await BuildCartViewModelAsync(cancellationToken)));
     }
 
     // GET: Panier/AddProduct/5
@@ -61,13 +86,13 @@ public class PanierController : Controller
         }
 
         ListeCart.Instance.AddItem(product);
+        await SyncCartAsync(cancellationToken);
         TempData["SuccessMessage"] = $"« {product.Name} » a été ajouté à votre panier.";
 
-        // La vue AddProduct présente le panier mis à jour.
-        return View(BuildCartViewModel());
+        return View(await BuildCartViewModelAsync(cancellationToken));
     }
 
-    // POST: Panier/Ajouter — ajout depuis la fiche article avec une quantité choisie.
+    // POST: Panier/Ajouter — ajout depuis la fiche article (repli sans JavaScript).
     [HttpPost]
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
@@ -93,16 +118,54 @@ public class PanierController : Controller
         var demandee = Math.Max(1, quantity);
         if (demandee > product.QteStock)
         {
-            TempData["ErrorMessage"] = $"Il ne reste que {product.QteStock} unité(s) de « {product.Name} ».";
+            TempData["ErrorMessage"] = $"Quantité maximale atteinte : il ne reste que {product.QteStock} unité(s) de « {product.Name} ».";
             demandee = product.QteStock;
         }
 
         ListeCart.Instance.SetItemQuantity(product, demandee);
+        await SyncCartAsync(cancellationToken);
         TempData["SuccessMessage"] = demandee == 1
             ? $"« {product.Name} » a été ajouté à votre panier."
             : $"{demandee} × « {product.Name} » ont été ajoutés à votre panier.";
 
         return RedirectToAction("Index", "Panier");
+    }
+
+    // POST: Panier/AjouterAjax — ajout depuis la fiche article en JavaScript.
+    [HttpPost]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AjouterAjax(int productId, int quantity, CancellationToken cancellationToken)
+    {
+        var product = await productRepository.GetByIdAsync(productId, cancellationToken);
+        if (product is null)
+        {
+            return Json(new { ok = false, message = "Cet article n'existe plus dans le catalogue." });
+        }
+
+        if (product.QteStock <= 0)
+        {
+            return Json(new { ok = false, message = $"« {product.Name} » est épuisé." });
+        }
+
+        var existing = ListeCart.Instance.Items.FirstOrDefault(i => i.ProductId == productId)?.quantite ?? 0;
+        var wanted = existing + Math.Max(1, quantity);
+        var limited = wanted > product.QteStock;
+        var applied = Math.Min(wanted, product.QteStock);
+
+        ListeCart.Instance.SetItemQuantity(product, applied);
+        await SyncCartAsync(cancellationToken);
+
+        var vm = await BuildCartViewModelAsync(cancellationToken);
+        return Json(new
+        {
+            ok = true,
+            limited,
+            message = limited
+                ? $"Quantité maximale atteinte : {product.QteStock} unité(s) de « {product.Name} » disponibles."
+                : $"« {product.Name} » a été ajouté à votre panier.",
+            summary = SummaryJson(vm)
+        });
     }
 
     // POST: Panier/PlusProduct
@@ -118,28 +181,32 @@ public class PanierController : Controller
 
         var line = ListeCart.Instance.Items.FirstOrDefault(i => i.ProductId == id);
 
-        // Ne jamais dépasser le stock disponible.
         if (line is not null && line.quantite >= product.QteStock)
         {
+            var current = await BuildCartViewModelAsync(cancellationToken);
             return Json(new
             {
                 ct = 0,
-                message = $"Stock maximum atteint pour « {product.Name} » ({product.QteStock} unité(s)).",
-                Total = ListeCart.Instance.GetSubTotal(),
+                message = $"Quantité maximale atteinte : {product.QteStock} unité(s) de « {product.Name} » disponibles.",
+                Total = current.Total,
                 Quatite = line.quantite,
-                TotalRow = line.TotalPrice
+                TotalRow = line.TotalPrice,
+                summary = SummaryJson(current)
             });
         }
 
         ListeCart.Instance.AddItem(product);
+        await SyncCartAsync(cancellationToken);
         line = ListeCart.Instance.Items.FirstOrDefault(i => i.ProductId == id);
+        var vm = await BuildCartViewModelAsync(cancellationToken);
 
         return Json(new
         {
             ct = line is null ? 0 : 1,
-            Total = ListeCart.Instance.GetSubTotal(),
+            Total = vm.Total,
             Quatite = line?.quantite ?? 0,
-            TotalRow = line?.TotalPrice ?? 0f
+            TotalRow = line?.TotalPrice ?? 0f,
+            summary = SummaryJson(vm)
         });
     }
 
@@ -155,25 +222,17 @@ public class PanierController : Controller
         }
 
         ListeCart.Instance.SetLessOneItem(product);
+        await SyncCartAsync(cancellationToken);
         var line = ListeCart.Instance.Items.FirstOrDefault(i => i.ProductId == id);
-
-        if (line is null)
-        {
-            return Json(new
-            {
-                ct = 0,
-                Total = ListeCart.Instance.GetSubTotal(),
-                Quatite = 0,
-                TotalRow = 0f
-            });
-        }
+        var vm = await BuildCartViewModelAsync(cancellationToken);
 
         return Json(new
         {
-            ct = 1,
-            Total = ListeCart.Instance.GetSubTotal(),
-            Quatite = line.quantite,
-            TotalRow = line.TotalPrice
+            ct = line is null ? 0 : 1,
+            Total = vm.Total,
+            Quatite = line?.quantite ?? 0,
+            TotalRow = line?.TotalPrice ?? 0f,
+            summary = SummaryJson(vm)
         });
     }
 
@@ -188,11 +247,41 @@ public class PanierController : Controller
             ListeCart.Instance.RemoveItem(product);
         }
 
-        return Json(new
+        await SyncCartAsync(cancellationToken);
+        var vm = await BuildCartViewModelAsync(cancellationToken);
+        return Json(new { ct = 1, summary = SummaryJson(vm) });
+    }
+
+    // POST: Panier/AppliquerCode — applique un code promo au panier.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AppliquerCode(string? code, CancellationToken cancellationToken)
+    {
+        var subtotal = ListeCart.Instance.GetSubTotal();
+        var result = await promoService.ValidateAsync(code, subtotal, cancellationToken);
+
+        if (result.IsApplied && result.Code is not null)
         {
-            ct = 1,
-            Total = ListeCart.Instance.GetSubTotal()
-        });
+            HttpContext.Session.SetString(PromoSessionKey, result.Code);
+            TempData["SuccessMessage"] = $"Code « {result.Code} » appliqué : {result.Discount:0.00} TND de remise.";
+        }
+        else
+        {
+            HttpContext.Session.Remove(PromoSessionKey);
+            TempData["ErrorMessage"] = result.Error ?? "Ce code promo n'est pas valable.";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    // POST: Panier/RetirerCode — retire le code promo en cours.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult RetirerCode()
+    {
+        HttpContext.Session.Remove(PromoSessionKey);
+        TempData["SuccessMessage"] = "Le code promo a été retiré.";
+        return RedirectToAction(nameof(Index));
     }
 
     // GET: Panier/Checkout
@@ -259,6 +348,8 @@ public class PanierController : Controller
 
         // Le panier n'est vidé qu'une fois la commande enregistrée.
         ListeCart.Instance.Clear();
+        HttpContext.Session.Remove(PromoSessionKey);
+        await cartService.ClearUserCartAsync(user.Id, cancellationToken);
         logger.LogInformation("Commande {OrderId} validée depuis le panier ({Total} TND).", result.Order.Id, result.Order.TotalAmount);
         TempData["SuccessMessage"] = "Votre commande a été passée avec succès.";
 
@@ -287,15 +378,64 @@ public class PanierController : Controller
         return View(order);
     }
 
-    private PanierViewModel BuildCartViewModel()
+    /// <summary>Enregistre le panier de session en base pour un utilisateur connecté.</summary>
+    private async Task SyncCartAsync(CancellationToken cancellationToken)
     {
+        if (!IsAuthenticated)
+        {
+            return;
+        }
+
+        var userId = userManager.GetUserId(User);
+        if (!string.IsNullOrEmpty(userId))
+        {
+            await cartService.SyncAsync(userId, cancellationToken);
+        }
+    }
+
+    /// <summary>Construit le panier courant avec port, remise et total.</summary>
+    private async Task<PanierViewModel> BuildCartViewModelAsync(CancellationToken cancellationToken)
+    {
+        var subtotal = ListeCart.Instance.GetSubTotal();
+        var shipping = CartPricing.ShippingFor(subtotal);
+
+        var appliedCode = HttpContext.Session.GetString(PromoSessionKey);
+        var promo = await promoService.ValidateAsync(appliedCode, subtotal, cancellationToken);
+
+        string? promoMessage = null;
+        if (!string.IsNullOrWhiteSpace(appliedCode) && !promo.IsApplied)
+        {
+            // Le code saisi n'est plus valable (panier modifié, expiration…) : on le retire.
+            HttpContext.Session.Remove(PromoSessionKey);
+            promoMessage = promo.Error;
+        }
+
+        var discount = promo.IsApplied ? promo.Discount : 0f;
+        var grandTotal = MathF.Max(0f, subtotal - discount) + shipping;
+
         return new PanierViewModel
         {
-            Items = ListeCart.Instance.Items,
-            Total = ListeCart.Instance.GetSubTotal(),
-            TotalQuantity = ListeCart.Instance.GetTotalQuantity()
+            Items = ListeCart.Instance.Items.ToList(),
+            Total = subtotal,
+            TotalQuantity = ListeCart.Instance.GetTotalQuantity(),
+            Shipping = shipping,
+            Discount = discount,
+            GrandTotal = grandTotal,
+            PromoCode = promo.IsApplied ? promo.Code : null,
+            PromoApplied = promo.IsApplied,
+            PromoMessage = promoMessage
         };
     }
+
+    private static object SummaryJson(PanierViewModel vm) => new
+    {
+        count = vm.TotalQuantity,
+        subtotal = vm.Total,
+        shipping = vm.Shipping,
+        discount = vm.Discount,
+        total = vm.GrandTotal,
+        freeShipping = vm.FreeShipping
+    };
 
     private OrderViewModel BuildOrderViewModel()
     {

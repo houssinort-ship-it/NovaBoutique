@@ -47,7 +47,7 @@
             </a>
 
             <a class="nova-cart nova-cart--compact @(isCartArea ? "is-active" : "")" asp-controller="Panier" asp-action="Index"
-               aria-label="Mon panier : @cartCount article(s)">
+               data-mini-cart-open aria-haspopup="dialog" aria-label="Mon panier : @cartCount article(s)">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h2l2.2 9.3h8.1l1.9-6.5H6.1"></path><circle cx="8.4" cy="16.2" r="1.2"></circle><circle cx="14.6" cy="16.2" r="1.2"></circle></svg>
                 @if (cartCount > 0)
                 {
@@ -106,7 +106,7 @@
                         </button>
                     </form>
 
-                    <a class="nova-cart @(isCartArea ? "is-active" : "")" asp-controller="Panier" asp-action="Index" aria-label="Mon panier : @cartCount article(s)">
+                    <a class="nova-cart @(isCartArea ? "is-active" : "")" asp-controller="Panier" asp-action="Index" data-mini-cart-open aria-haspopup="dialog" aria-label="Mon panier : @cartCount article(s)">
                         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h2l2.2 9.3h8.1l1.9-6.5H6.1"></path><circle cx="8.4" cy="16.2" r="1.2"></circle><circle cx="14.6" cy="16.2" r="1.2"></circle></svg>
                         <span>Panier</span>
                         @if (cartCount > 0)
@@ -206,6 +206,19 @@
             <span>Prix affichés en dinars tunisiens, taxes comprises.</span>
         </div>
     </footer>
+
+    <div class="mini-cart-scrim" data-mini-cart-close hidden></div>
+    <aside class="mini-cart" id="miniCart" data-mini-cart role="dialog" aria-modal="true" aria-label="Aperçu du panier" hidden>
+        <div class="mini-cart__panel">
+            <div class="mini-cart__head">
+                <h2>Votre panier</h2>
+                <button type="button" class="mini-cart__close" data-mini-cart-close aria-label="Fermer le panier">×</button>
+            </div>
+            <div class="mini-cart__body" data-mini-cart-body>
+                <p class="mini-cart__loading">Chargement…</p>
+            </div>
+        </div>
+    </aside>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
