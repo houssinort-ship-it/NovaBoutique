@@ -163,7 +163,7 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
-// --- Rôles et comptes de démonstration ---------------------------------------------------
+// --- Rôles et comptes de l'atelier -------------------------------------------------------
 await DbSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
 
 app.Run();

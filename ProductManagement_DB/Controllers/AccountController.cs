@@ -110,7 +110,6 @@ public partial class AccountController : Controller
         }
 
         ViewData["ReturnUrl"] = returnUrl;
-        ViewData["DemoEmail"] = configuration["Seed:Users:User:Email"];
         return View(new LoginViewModel());
     }
 

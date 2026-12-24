@@ -8,7 +8,7 @@
     var paymentLabel = Model.PaymentMethod switch
     {
         "CashOnDelivery" => "Paiement à la livraison",
-        "CardDemo" => "Carte bancaire (démo)",
+        "CardDemo" => "Carte bancaire",
         null or "" => "—",
         _ => Model.PaymentMethod
     };

@@ -6,9 +6,9 @@ using ProductManagement_DB.Services;
 namespace ProductManagement_DB.Data;
 
 /// <summary>
-/// Données de départ : rôles (Admin, Manager, User), comptes de démonstration et
+/// Données de départ : rôles (Admin, Manager, User), comptes de l'atelier et
 /// un catalogue d'exemple pour que l'application soit utilisable dès le premier lancement.
-/// Les identifiants de démonstration proviennent de la configuration (jamais du code).
+/// Les identifiants proviennent de la configuration (jamais du code).
 /// </summary>
 public static class DbSeeder
 {
@@ -45,7 +45,7 @@ public static class DbSeeder
         await EnsurePromotionsAsync(context, logger);
     }
 
-    /// <summary>Codes promotionnels de démonstration (ajoutés un par un s'ils manquent).</summary>
+    /// <summary>Codes promotionnels de départ (ajoutés un par un s'ils manquent).</summary>
     private static async Task EnsurePromoCodesAsync(AppDbContext context, ILogger logger)
     {
         var seeds = new[]
@@ -97,7 +97,7 @@ public static class DbSeeder
         logger.LogInformation("Codes promo ajoutés : {Codes}.", string.Join(", ", missing.Select(m => m.Code)));
     }
 
-    /// <summary>Prix promotionnels de démonstration sur quelques articles (une seule fois).</summary>
+    /// <summary>Prix promotionnels de départ sur quelques articles (une seule fois).</summary>
     private static async Task EnsurePromotionsAsync(AppDbContext context, ILogger logger)
     {
         var slugs = new[] { "lampadaire-archet-noir", "table-a-manger-orme", "tapis-laine-dune" };
@@ -169,7 +169,7 @@ public static class DbSeeder
                 return;
             }
 
-            logger.LogInformation("Compte de démonstration {Email} créé.", email);
+            logger.LogInformation("Compte {Email} créé avec le rôle {Role}.", email, role);
         }
 
         if (!await userManager.IsInRoleAsync(existing, role))
@@ -201,7 +201,7 @@ public static class DbSeeder
         string Dimensions,
         string[]? Views = null);
 
-    /// <summary>Catalogue de démonstration, entièrement en français et réaliste.</summary>
+    /// <summary>Catalogue de départ, entièrement en français et réaliste.</summary>
     private static readonly SeedArticle[] Catalogue =
     [
         new("Lampe de table Alba", 129.00f, 14, 5, "Éclairage", "lampe-alba.jpg",
@@ -294,7 +294,7 @@ public static class DbSeeder
     ];
 
     /// <summary>
-    /// Catalogue de démonstration : les familles et les articles absents sont créés au démarrage,
+    /// Catalogue : les familles et les articles absents sont créés au démarrage,
     /// les données manquantes d'un article existant sont complétées, jamais écrasées.
     /// </summary>
     private static async Task EnsureCatalogAsync(AppDbContext context, IConfiguration configuration, ILogger logger)
@@ -370,7 +370,7 @@ public static class DbSeeder
 
         var views = await EnsureProductImagesAsync(context, byName);
         logger.LogInformation(
-            "Catalogue de démonstration : {Created} article(s) ajouté(s), {Completed} complété(s), {Views} vue(s) de galerie.",
+            "Catalogue : {Created} article(s) ajouté(s), {Completed} complété(s), {Views} vue(s) de galerie.",
             created, completed, views);
     }
 

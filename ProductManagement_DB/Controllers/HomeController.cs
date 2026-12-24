@@ -37,7 +37,10 @@ public class HomeController : Controller
     [HttpGet]
     public IActionResult Privacy() => View();
 
-    [HttpGet]
+    // La ré-exécution d'une page de statut conserve la méthode d'origine : une erreur
+    // survenue pendant un POST doit donc aussi pouvoir afficher cette page.
+    [AcceptVerbs("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")]
+    [IgnoreAntiforgeryToken]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult StatusCode(int code, string? traceId = null)
     {

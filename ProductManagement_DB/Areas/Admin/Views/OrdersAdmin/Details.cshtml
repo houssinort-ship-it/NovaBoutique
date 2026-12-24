@@ -51,7 +51,7 @@
                     <div><dt>Téléphone</dt><dd>@(string.IsNullOrWhiteSpace(Model.Phone) ? "—" : Model.Phone)</dd></div>
                     <div><dt>E-mail</dt><dd>@Model.Email</dd></div>
                     <div><dt>Livraison</dt><dd>@Model.Address<br />@Model.City — @Model.Governorate</dd></div>
-                    <div><dt>Paiement</dt><dd>@(Model.PaymentMethod == "CashOnDelivery" ? "À la livraison" : Model.PaymentMethod == "CardDemo" ? "Carte (démo)" : Model.PaymentMethod)</dd></div>
+                    <div><dt>Paiement</dt><dd>@(Model.PaymentMethod == "CashOnDelivery" ? "À la livraison" : Model.PaymentMethod == "CardDemo" ? "Carte bancaire" : Model.PaymentMethod)</dd></div>
                 </dl>
 
                 <form method="post" asp-action="ChangeStatus" asp-route-id="@Model.Id" class="nova-form">

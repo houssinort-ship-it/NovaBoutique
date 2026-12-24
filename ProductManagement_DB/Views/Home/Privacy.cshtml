@@ -1,6 +1,28 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
+@{
+    ViewData["Title"] = "Politique de confidentialité";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<section class="form-page">
+    <div class="page-shell page-shell--narrow">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Confidentialité</span>
+        </nav>
+        <p class="page-overline">DONNÉES PERSONNELLES</p>
+        <h1>Politique de confidentialité<span class="heading-period">.</span></h1>
+
+        <div class="prose">
+            <h2>Données collectées</h2>
+            <p>Nous enregistrons uniquement ce qui est nécessaire au service : identité du compte, adresses de livraison et de facturation, contenu du panier, historique des commandes, messages envoyés via le formulaire de contact et inscription à la lettre d’information.</p>
+            <h2>Utilisation</h2>
+            <p>Ces données servent à préparer et suivre vos commandes, répondre à vos demandes et, si vous y avez consenti, vous envoyer nos nouveautés. Elles ne sont ni revendues ni cédées à des tiers.</p>
+            <h2>Conservation</h2>
+            <p>Les informations de commande sont conservées le temps légalement requis pour la comptabilité. Un compte client peut être supprimé sur simple demande, ce qui efface les données de profil associées.</p>
+            <h2>Cookies</h2>
+            <p>Le panier et la session reposent sur des cookies techniques indispensables. La mesure d’audience n’est activée qu’après votre accord donné dans la bannière de consentement, et vous pouvez revenir sur ce choix à tout moment.</p>
+            <h2>Vos droits</h2>
+            <p>Vous pouvez demander l’accès, la rectification ou la suppression de vos données en écrivant à contact@atelier-nova.tn ou via le formulaire de contact du site.</p>
+        </div>
+    </div>
+</section>

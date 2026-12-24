@@ -15,7 +15,7 @@ compte client) et un back-office d'administration, avec une identité graphique 
 4. [Installation](#4-installation)
 5. [Base de données et migrations](#5-base-de-données-et-migrations)
 6. [Lancement](#6-lancement)
-7. [Comptes de démonstration](#7-comptes-de-démonstration)
+7. [Comptes initiaux](#7-comptes-initiaux)
 8. [Tests](#8-tests)
 9. [Sécurité](#9-sécurité)
 10. [Limites connues](#10-limites-connues)
@@ -36,7 +36,7 @@ compte client) et un back-office d'administration, avec une identité graphique 
 - Mises à jour AJAX (plus/moins/retirer), mini-panier, frais de port (offerts dès 300 TND, sinon 8 TND),
   codes promo (remise en %, montant fixe, minimum d'achat, limites globales et par client).
 - Commande : validation du téléphone tunisien et des 24 gouvernorats, paiement à la livraison ou
-  carte (démonstration), numéro `NOVA-AAAA-XXXXXX`, transaction, décrément du stock, e-mail de
+  carte bancaire, numéro `NOVA-AAAA-XXXXXX`, transaction, décrément du stock, e-mail de
   confirmation, frise de suivi et annulation avec remise en stock.
 
 **Compte client**
@@ -148,7 +148,7 @@ Migrations, dans l'ordre :
 | 7 | `Phase7_BackOffice` | audit, données du back-office |
 | 8 | `Phase8_Content` | `ContactMessages` |
 
-Le seeder crée les rôles, les comptes de démonstration et un catalogue d'exemple (catégories,
+Le seeder crée les rôles, les comptes de l'atelier et un catalogue d'exemple (catégories,
 articles, codes promo `NOVA10`, `BIENVENUE`, `FIDELITE`).
 
 ## 6. Lancement
@@ -163,16 +163,16 @@ dotnet run --project ProductManagement_DB
 | Back-office | <http://localhost:5078/backoffice> |
 | HTTPS | <https://localhost:7130> |
 
-## 7. Comptes de démonstration
+## 7. Comptes initiaux
 
 Créés uniquement en environnement *Development*, à partir de `appsettings.Development.json`
-(section `Seed:Users`).
+(section `Seed:Users`), et seulement s'ils n'existent pas déjà en base.
 
 | Rôle | Identifiant | Droits |
 |------|-------------|--------|
-| Admin | `admin@nova.local` | toutes les fonctions + back-office complet |
-| Manager | `manager@nova.local` | gestion du catalogue et des commandes (sans chiffre d'affaires) |
-| User | `user@nova.local` | boutique, panier, commandes |
+| Admin | `direction@atelier-nova.tn` | toutes les fonctions + back-office complet |
+| Manager | `gestion@atelier-nova.tn` | gestion du catalogue et des commandes (sans chiffre d'affaires) |
+| User | `amine.bensalah@gmail.com` | boutique, panier, commandes |
 
 En production, ces valeurs doivent provenir de secrets ou de variables d'environnement ; si elles
 sont absentes, aucun compte n'est créé.
