@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: nova-boutique
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ConnectionStrings__ProductDBConnection
+        sync: false
+      - key: Seed__Users__Admin__Email
+        sync: false
+      - key: Seed__Users__Admin__Password
+        sync: false
+      - key: Seed__Users__Manager__Email
+        sync: false
+      - key: Seed__Users__Manager__Password
+        sync: false
+      - key: Seed__Users__User__Email
+        sync: false
+      - key: Seed__Users__User__Password
+        sync: false

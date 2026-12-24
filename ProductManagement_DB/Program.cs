@@ -180,6 +180,9 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// --- Sonde de santé (Render) -------------------------------------------------------------
+app.MapGet("/health", () => Results.Text("ok"));
+
 // --- Rôles et comptes de l'atelier -------------------------------------------------------
 await DbSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
 
