@@ -10,6 +10,22 @@ using ProductManagement_DB.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// --- Hébergement (Render, Docker) : le port d'écoute vient de la variable PORT ------------
+var renderPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(renderPort))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{renderPort}");
+}
+
+// --- Proxy inverse (Render) : X-Forwarded-Proto / X-Forwarded-For ------------------------
+builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+        | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 // QuestPDF (factures PDF) — licence communautaire.
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
@@ -126,6 +142,7 @@ var app = builder.Build();
 ListeCart.Configure(app.Services.GetRequiredService<IHttpContextAccessor>());
 
 // --- Pipeline HTTP -----------------------------------------------------------------------
+app.UseForwardedHeaders();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseResponseCompression();
 

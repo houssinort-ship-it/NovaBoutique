@@ -1,0 +1,13 @@
+<Project>
+
+  <!--
+    Workaround .NET SDK 11 Razor source-generator bug:
+    RZ1021 is raised on valid markup inside @if/@foreach code blocks.
+    Upstream: https://github.com/dotnet/razor/issues/13184
+    Remove this file once the SDK is fixed.
+  -->
+  <PropertyGroup>
+    <UseRazorSourceGenerator>false</UseRazorSourceGenerator>
+  </PropertyGroup>
+
+</Project>
