@@ -3,10 +3,7 @@ obj/
 .vs/
 .git/
 .gitignore
-.freepi/
-.run.log
 *.bak
 *.user
 docs/
-ProductManagement_DB.Tests/
 *.pdf
