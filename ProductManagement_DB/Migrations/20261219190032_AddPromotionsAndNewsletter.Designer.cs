@@ -12,8 +12,8 @@ using ProductManagement_DB.Models;
 namespace ProductManagement_DB.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261219193134_Phase7_BackOffice")]
-    partial class Phase7_BackOffice
+    [Migration("20261219190032_AddPromotionsAndNewsletter")]
+    partial class AddPromotionsAndNewsletter
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -272,50 +272,6 @@ namespace ProductManagement_DB.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Addresses", (string)null);
-                });
-
-            modelBuilder.Entity("ProductManagement_DB.Models.AuditLog", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Action")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Details")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<string>("EntityId")
-                        .HasMaxLength(60)
-                        .HasColumnType("nvarchar(60)");
-
-                    b.Property<string>("EntityType")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("nvarchar(60)");
-
-                    b.Property<string>("UserEmail")
-                        .HasMaxLength(180)
-                        .HasColumnType("nvarchar(180)");
-
-                    b.Property<string>("UserId")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CreatedAt");
-
-                    b.ToTable("AuditLogs", (string)null);
                 });
 
             modelBuilder.Entity("ProductManagement_DB.Models.CartItem", b =>

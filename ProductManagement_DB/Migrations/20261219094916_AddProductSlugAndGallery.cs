@@ -5,7 +5,7 @@
 namespace ProductManagement_DB.Migrations
 {
     /// <inheritdoc />
-    public partial class Phase1_Fiche_Boutique : Migration
+    public partial class AddProductSlugAndGallery : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

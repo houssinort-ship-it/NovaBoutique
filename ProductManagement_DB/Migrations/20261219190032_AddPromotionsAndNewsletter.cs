@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ProductManagement_DB.Migrations
 {
     /// <inheritdoc />
-    public partial class Phase6_Promotions : Migration
+    public partial class AddPromotionsAndNewsletter : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

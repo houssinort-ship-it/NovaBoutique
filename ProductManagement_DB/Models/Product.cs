@@ -62,7 +62,7 @@ public class Product
 
     /// <summary>
     /// Note moyenne affichée sur la fiche et le catalogue (0 tant qu'aucun avis).
-    /// Elle est recalculée à partir des avis clients (Phase 5) : le catalogue se contente de la lire.
+    /// Elle est recalculée à partir des avis clients : le catalogue se contente de la lire.
     /// </summary>
     [Range(0, 5, ErrorMessage = "La note doit être comprise entre 0 et 5.")]
     public double RatingAverage { get; set; }

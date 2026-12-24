@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ProductManagement_DB.Migrations
 {
     /// <inheritdoc />
-    public partial class Phase3_Cart_Promo : Migration
+    public partial class AddCartAndPromoCodes : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

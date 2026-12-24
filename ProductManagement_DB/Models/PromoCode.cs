@@ -14,8 +14,7 @@ public enum PromoType
 
 /// <summary>
 /// Code promotionnel appliqué au panier.
-/// Le suivi des usages (limite globale / par client) sera branché en Phase 6 ;
-/// les colonnes existent déjà pour éviter une migration ultérieure.
+/// Il porte les limites d'usage (globale et par client).
 /// </summary>
 public class PromoCode
 {
@@ -43,11 +42,11 @@ public class PromoCode
     [Display(Name = "Fin")]
     public DateTime? EndsAt { get; set; }
 
-    /// <summary>Nombre total d'utilisations autorisées (<c>null</c> = illimité). Phase 6.</summary>
+    /// <summary>Nombre total d'utilisations autorisées (<c>null</c> = illimité).</summary>
     [Display(Name = "Limite d'utilisation")]
     public int? UsageLimit { get; set; }
 
-    /// <summary>Nombre d'utilisations par client (<c>null</c> = illimité). Phase 6.</summary>
+    /// <summary>Nombre d'utilisations par client (<c>null</c> = illimité).</summary>
     [Display(Name = "Limite par client")]
     public int? PerUserLimit { get; set; }
 

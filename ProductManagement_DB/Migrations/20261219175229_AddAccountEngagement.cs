@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ProductManagement_DB.Migrations
 {
     /// <inheritdoc />
-    public partial class Phase5_Engagement : Migration
+    public partial class AddAccountEngagement : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

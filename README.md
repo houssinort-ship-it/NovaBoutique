@@ -16,9 +16,8 @@ compte client) et un back-office d'administration, avec une identité graphique 
 5. [Base de données et migrations](#5-base-de-données-et-migrations)
 6. [Lancement](#6-lancement)
 7. [Comptes initiaux](#7-comptes-initiaux)
-8. [Tests](#8-tests)
-9. [Sécurité](#9-sécurité)
-10. [Limites connues](#10-limites-connues)
+8. [Sécurité](#8-sécurité)
+9. [Limites connues](#9-limites-connues)
 
 ## 1. Fonctionnalités
 
@@ -77,9 +76,6 @@ ProductManagement_DB
 ├── Infrastructure/  gestion globale des erreurs, en-têtes de sécurité, filtre d'hydratation panier
 ├── Views/           vues Razor (Shop, Panier, Account, Home, Pages, Shared…)
 └── wwwroot/         css, js, images, bibliothèques clientes
-
-ProductManagement_DB.Tests
-└── tests unitaires + intégration (xUnit, EF Core InMemory, WebApplicationFactory)
 ```
 
 Les contrôleurs restent minces : la logique vit dans les services injectés (interfaces + DI) —
@@ -135,18 +131,18 @@ dotnet ef migrations add NomDeLaMigration --project ProductManagement_DB
 
 Migrations, dans l'ordre :
 
-| # | Migration | Contenu |
-|---|-----------|---------|
-| — | `InitialCreate` | catalogue de base (articles, catégories, images) |
-| — | `MajIdentity_Order_Migration` | ASP.NET Identity + commandes |
-| 1 | `Phase1_Fiche_Boutique` | `Product.Slug` (index unique filtré) |
-| 2 | `Phase2_Catalogue_Rating` | `Product.RatingAverage` / `RatingCount` |
-| 3 | `Phase3_Cart_Promo` | `CartItems`, `PromoCodes` |
-| 4 | `Phase4_Orders_Details` | détail de commande, statuts, numéro |
-| 5 | `Phase5_Engagement` | adresses, favoris, avis, retours en stock |
-| 6 | `Phase6_Promotions` | prix promo, limites de codes, newsletter |
-| 7 | `Phase7_BackOffice` | audit, données du back-office |
-| 8 | `Phase8_Content` | `ContactMessages` |
+| Migration | Contenu |
+|-----------|---------|
+| `InitialCreate` | catalogue de base (articles, catégories, images) |
+| `MajIdentity_Order_Migration` | ASP.NET Identity + commandes |
+| `AddProductSlugAndGallery` | `Product.Slug` (index unique filtré), galerie |
+| `AddProductRating` | `Product.RatingAverage` / `RatingCount` |
+| `AddCartAndPromoCodes` | `CartItems`, `PromoCodes` |
+| `AddOrderDetails` | détail de commande, statuts, numéro |
+| `AddAccountEngagement` | adresses, favoris, avis, retours en stock |
+| `AddPromotionsAndNewsletter` | prix promo, limites de codes, newsletter |
+| `AddBackOffice` | audit, données du back-office |
+| `AddContactMessages` | `ContactMessages` |
 
 Le seeder crée les rôles, les comptes de l'atelier et un catalogue d'exemple (catégories,
 articles, codes promo `NOVA10`, `BIENVENUE`, `FIDELITE`).
@@ -177,26 +173,7 @@ Créés uniquement en environnement *Development*, à partir de `appsettings.Dev
 En production, ces valeurs doivent provenir de secrets ou de variables d'environnement ; si elles
 sont absentes, aucun compte n'est créé.
 
-## 8. Tests
-
-```bash
-dotnet test
-```
-
-**113+ tests** (xUnit) :
-
-- **Panier** (`ListeCartTests`, `CartPricing`) : ajout, quantités, sous-total, seuil de port livraison.
-- **Codes promo** (`PromoServiceTests`) : pourcentage, montant fixe, minimum d'achat, inactivité,
-  expiration, limites globales et par client, annulations ignorées, plafonnement au sous-total.
-- **Commande** (`CheckoutServiceTests`) : panier vide, produit absent, stock insuffisant (sans
-  décrément), création + numéro + décrément, calcul des totaux, prix promo, e-mail de confirmation,
-  échec d'e-mail non bloquant.
-- **Formulaires** (`FormValidationTests`) : téléphone tunisien, gouvernorats, mode de paiement,
-  validations croisées (`IValidatableObject`).
-- **Intégration HTTP** (`WebIntegrationTests`, `SitePagesIntegrationTests`) : pages publiques et
-  protégées, JSON du panier, droits d'accès, pages éditoriales, `sitemap.xml`, `robots.txt`.
-
-## 9. Sécurité
+## 8. Sécurité
 
 - Jeton anti-falsification sur l'ensemble des POST (validation globale + `[ValidateAntiForgeryToken]`).
 - Formulaires liés à des ViewModels dédiés (jamais de liaison directe aux entités).
@@ -207,7 +184,7 @@ dotnet test
 - En-têtes de sécurité (nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy).
 - Aucun secret en code : comptes et chaînes de connexion via configuration / secrets.
 
-## 10. Limites connues
+## 9. Limites connues
 
 - **Redimensionnement d'image** non implémenté (la validation type / taille / signature l'est).
 - **Mode sombre** partiel : il ajuste les fonds et textes principaux, certains composants

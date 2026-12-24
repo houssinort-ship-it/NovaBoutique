@@ -2,7 +2,5 @@ bin/
 obj/
 .vs/
 *.user
-.run.log
 *.bak
-.freepi/
-docs/shots/
+*.log

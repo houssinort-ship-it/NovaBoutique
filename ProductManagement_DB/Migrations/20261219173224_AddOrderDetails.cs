@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ProductManagement_DB.Migrations
 {
     /// <inheritdoc />
-    public partial class Phase4_Orders_Details : Migration
+    public partial class AddOrderDetails : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

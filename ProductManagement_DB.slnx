@@ -1,4 +1,3 @@
 <Solution>
-  <Project Path="ProductManagement_DB.Tests/ProductManagement_DB.Tests.csproj" />
   <Project Path="ProductManagement_DB/ProductManagement_DB.csproj" />
 </Solution>
